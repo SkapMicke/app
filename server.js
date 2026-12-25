@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const root = __dirname;
 const port = Number(process.env.PORT || 8080);
+const host = process.env.HOST || '0.0.0.0';
 const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.webmanifest':'application/manifest+json',
@@ -22,4 +23,4 @@ http.createServer(async (req,res) => {
     res.writeHead(200,{'Content-Type':mime[path.extname(target)], 'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
     res.end(req.method==='HEAD'?undefined:content);
   } catch(err) {res.writeHead(404);res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('Sounders: http://localhost:'+port));
+}).listen(port,host,()=>console.log('Sounders: http://'+host+':'+port));
