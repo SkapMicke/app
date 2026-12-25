@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Lokal redigerbar Sounders-app",
-  "scripts": { "start": "node server.js", "build": "node -e \"console.log('Static app ready')\"" },
+  "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" }
 }
