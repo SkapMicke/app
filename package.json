@@ -1,0 +1,8 @@
+{
+  "name": "sounders-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lokal redigerbar Sounders-app",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
