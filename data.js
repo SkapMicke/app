@@ -39,8 +39,8 @@ const EVENTS=[
 ['2027-10-06','Folkets Park','Falköping','18:00–21:30','danz']
 ].map((e,i)=>({id:String(i),date:e[0],venue:e[1],town:e[2],time:e[3],source:e[4],note:e[5]||''}));
 const MEMBERS=[
-{name:'André Polgary',nick:'Sabben',role:'Sång · Gitarr · Saxofon',img:'andre.png',bio:'Kapellmästare med ansvar för ljud och ljus. Spelar även percussion och har ett stort intresse för country och Elvis Presley.',likes:'Fiske och golf'},
+{name:'André Polgary',nick:'Sabben',role:'Kapellmästare · Sång · Gitarr · Saxofon',img:'andre.png',bio:'Kapellmästare med ansvar för ljud och ljus. Spelar även percussion och har ett stort intresse för country och Elvis Presley.',likes:'Fiske och golf'},
 {name:'Christer Rosenius',nick:'CH',role:'Trummor · Percussion',img:'christer.png',bio:'Bandets trummis och ansvarig för Sounders Facebook-sida. Inspireras bland annat av trummisarna Tommy Igoe och Dave Weckl.',likes:'Motorcyklar, camping och fiske'},
-{name:'Lars Olsson',nick:'Lasse',role:'Elbas',img:'Lasse.png',bio:'Lasse spelar elbas i Sounders. Tillsammans med Christer på trummor håller han pulsen på dansgolvet.'},
+{name:'Lars Olsson',nick:'Lasse',role:'Bas · Sång',img:'Lasse.png',bio:'Lasse spelar elbas i Sounders. Tillsammans med Christer på trummor håller han pulsen på dansgolvet.'},
 {name:'Henrik Gillenheim',nick:'Henke',role:'Sång · Keyboard · Dragspel',img:'Henke.png',bio:'Henke sjunger och växlar mellan keyboard och dragspel. Innan han kom till Sounders spelade han bland annat i Chiquita och Casablanca.',source:'https://www.sounders.se/historia/'}
 ];

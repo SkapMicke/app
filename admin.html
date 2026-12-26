@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#230a01">
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="./style.css?v=10">
+<title>Admin – Sounders</title>
+</head>
+<body>
+<header class="header">
+  <div class="header-inner"><a class="brand" href="./" aria-label="Till Sounders"><img class="brand-logo" src="./assets/sounders.png" alt="Sounders"></a></div>
+</header>
+<main class="shell admin-shell">
+  <section class="panel admin-panel">
+    <div class="kicker">Sounders · Admin</div>
+    <h1>Appinstallationer</h1>
+    <p>Här ser du antalet bekräftade installationer av appen.</p>
+    <form id="admin-login">
+      <label for="admin-password">Administratörslösenord</label>
+      <input id="admin-password" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Visa statistik</button>
+    </form>
+    <section id="admin-result" hidden aria-live="polite">
+      <div class="admin-count"><strong id="install-count">–</strong><span>Bekräftade installationer</span></div>
+      <p id="updated-at"></p>
+      <div class="actions">
+        <button class="primary" id="refresh-count" type="button">Uppdatera</button>
+        <button class="secondary" id="admin-logout" type="button">Logga ut</button>
+      </div>
+    </section>
+    <p class="admin-note">Räknaren registrerar installationer när appen bekräftas av webbläsaren eller öppnas från hemskärmen. Den räknar inte nedladdningar av installationsinstruktioner.</p>
+    <p id="admin-status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script src="./admin.js"></script>
+</body>
+</html>

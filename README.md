@@ -40,6 +40,19 @@ Publicera filerna i rotmappen på en HTTPS-webbserver. Chrome på Android och Sa
 
 Den lokala kopian är inte automatiskt kopplad till den tidigare publicerade webbappen: ändringar i filerna måste publiceras separat.
 
+## Admin och installationsräknare
+
+Adminsidan finns på `/admin.html` och kräver ett lösenord som inte sparas i webbläsaren. I lokal utveckling startas servern i PowerShell så här:
+
+```powershell
+$env:ADMIN_PASSWORD = "byt-till-ett-langt-unikt-losenord"
+npm start
+```
+
+Den lokala servern sparar unika installations-id:n i användarens hemkatalog. På Vercel behöver projektet dessutom en Redis-kompatibel REST-databas, till exempel Upstash, med miljövariablerna `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg även in ett starkt `ADMIN_PASSWORD` i projektets miljövariabler. `python -m http.server` kan fortfarande visa själva appen men har inte API:t för räknaren.
+
+Räknaren registrerar bekräftade PWA-installationer när webbläsaren signalerar en installation eller när appen öppnas fristående från hemskärmen. Den mäter inte unika personer; om webbläsarens webbplatsdata rensas kan samma installation räknas igen.
+
 ## Källor och bilder
 
 - https://www.sounders.se/medlemmar/ – medlemsuppgifter och porträtt

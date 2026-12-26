@@ -40,8 +40,35 @@ function installationComplete(){
   installPrompt=null;
   if(dialog.open) dialog.close();
   document.body.classList.add('installed');
+  reportInstallation();
   if(downloadOnly()){
     document.querySelector('.header-inner').innerHTML='<p role="status">Öppna Sounders från startskärmen eller applistan.</p>';
+  }
+}
+async function reportInstallation(){
+  let id;
+  try{
+    if(localStorage.getItem('sounders-installation-reported')==='true') return;
+    id=localStorage.getItem('sounders-installation-id');
+    if(!id){
+      id=crypto.randomUUID();
+      localStorage.setItem('sounders-installation-id',id);
+    }
+  }catch(err){
+    console.error('Could not prepare app installation report.',err);
+    return;
+  }
+  try{
+    const response=await fetch('./api/installs',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id}),
+      cache:'no-store',
+    });
+    if(!response.ok) throw new Error('Installation counter returned '+response.status+'.');
+    localStorage.setItem('sounders-installation-reported','true');
+  }catch(err){
+    console.error('Could not report app installation.',err);
   }
 }
 async function install(){
@@ -75,3 +102,4 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installProm
 window.addEventListener('appinstalled',installationComplete);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 render();
+if(isInstalled()) reportInstallation();
