@@ -2,6 +2,8 @@ const { createHash, timingSafeEqual } = require('node:crypto');
 
 const KEY='sounders:installations';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+let redisClient;
+let redisConnectPromise;
 
 function respond(res,status,body) {
   res.statusCode=status;
@@ -21,6 +23,25 @@ function authorized(req) {
 }
 
 async function runCommands(commands) {
+  if(process.env.REDIS_URL) {
+    if(!redisClient) {
+      const { createClient }=require('redis');
+      redisClient=createClient({url:process.env.REDIS_URL});
+      redisClient.on('error',err=>console.error('Redis connection error:',err));
+    }
+    if(!redisConnectPromise) {
+      redisConnectPromise=redisClient.connect().catch(err=>{
+        redisConnectPromise=null;
+        throw err;
+      });
+    }
+    await redisConnectPromise;
+    return Promise.all(commands.map(([command,key,value])=>{
+      if(command==='SCARD') return redisClient.sCard(key);
+      if(command==='SADD') return redisClient.sAdd(key,value);
+      throw new Error('Unsupported installation counter Redis command.');
+    }));
+  }
   const baseUrl=process.env.KV_REST_API_URL;
   const token=process.env.KV_REST_API_TOKEN;
   if(!baseUrl||!token) throw new Error('Installation counter storage is not configured.');
@@ -35,13 +56,17 @@ async function runCommands(commands) {
   return result.map(item=>item.result);
 }
 
+function hasStorageConfig() {
+  return Boolean(process.env.REDIS_URL||(process.env.KV_REST_API_URL&&process.env.KV_REST_API_TOKEN));
+}
+
 module.exports=async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET') {
     if(!process.env.ADMIN_PASSWORD) return respond(res,503,{error:'Vercel saknar ADMIN_PASSWORD. Lägg till den under projektets miljövariabler och publicera om.'});
     if(!authorized(req)) return respond(res,401,{error:'Fel lösenord.'});
-    if(!process.env.KV_REST_API_URL||!process.env.KV_REST_API_TOKEN) {
-      return respond(res,503,{error:'Vercel saknar KV_REST_API_URL eller KV_REST_API_TOKEN. Lägg till dem under projektets miljövariabler.'});
+    if(!hasStorageConfig()) {
+      return respond(res,503,{error:'Sätt REDIS_URL eller både KV_REST_API_URL och KV_REST_API_TOKEN i projektets miljövariabler.'});
     }
     try {
       const [count]=await runCommands([['SCARD',KEY]]);
@@ -64,8 +89,8 @@ module.exports=async function handler(req,res) {
     }
     const id=body&&body.id;
     if(typeof id!=='string'||!UUID.test(id)) return respond(res,400,{error:'Ogiltigt installations-id.'});
-    if(!process.env.KV_REST_API_URL||!process.env.KV_REST_API_TOKEN) {
-      return respond(res,503,{error:'Vercel saknar KV_REST_API_URL eller KV_REST_API_TOKEN. Lägg till dem under projektets miljövariabler.'});
+    if(!hasStorageConfig()) {
+      return respond(res,503,{error:'Sätt REDIS_URL eller både KV_REST_API_URL och KV_REST_API_TOKEN i projektets miljövariabler.'});
     }
     try {
       await runCommands([['SADD',KEY,id.toLowerCase()]]);

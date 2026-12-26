@@ -4,5 +4,6 @@
   "private": true,
   "description": "Lokal redigerbar Sounders-app",
   "scripts": { "start": "node server.js" },
+  "dependencies": { "redis": "^5.0.0" },
   "engines": { "node": ">=18" }
 }
