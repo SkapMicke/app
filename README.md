@@ -28,7 +28,7 @@ Du kan även köra `python -m http.server 8080` i mappen om du har Python instal
 
 ## Ändra spelplanen
 
-I data.js finns listan EVENTS. Varje spelning har datum (ÅÅÅÅ-MM-DD), spelställe, ort, tid, källnyckel och eventuell anteckning. Lägg till, ändra eller ta bort en rad. Lägg helst nya spelningar sist och använd samma befintliga ordning tills datamodellen har permanenta unika ID:n, eftersom sparade favoriter i originalversionen använder radindex som ID.
+I data.js finns listan EVENTS. Varje spelning har datum (ÅÅÅÅ-MM-DD), spelställe, ort, tid, källnyckel och eventuell anteckning. Lägg till, ändra eller ta bort en rad. Lägg nya rader sist: ID:n sätts före den automatiska kronologiska sorteringen så att befintliga favoriter behåller sina ID:n.
 
 Ändra bandmedlemmarna i MEMBERS. Bilderna måste ligga i assets/ och filnamnen i data.js måste överensstämma.
 

@@ -36,8 +36,15 @@ const EVENTS=[
 ['2027-05-22','Folkets Park','Ljungsbro','19:00–00:00','danz','Med Streaplers, Casanovas och Blender'],
 ['2027-05-23','Folkets Park','Hedemora','','danz'],
 ['2027-08-26','Ängby park','Knivsta','13:00–17:00','danslogen','Extern uppgift – kontrollera med arrangören'],
-['2027-10-06','Folkets Park','Falköping','18:00–21:30','danz']
-].map((e,i)=>({id:String(i),date:e[0],venue:e[1],town:e[2],time:e[3],source:e[4],note:e[5]||''}));
+['2027-10-06','Folkets Park','Falköping','18:00–21:30','danz'],
+['2027-04-10','Hotell Arkipelag','Mariehamn','21:00–01:00','official'],
+['2027-04-11','M/S Birka Gotland','Stockholm','','official','Avstigning 12 april'],
+['2027-06-29','Liljekonvaljholmen','Uppsala','','official'],
+['2027-07-14','SAIK Bredasjön IP','Bredasjön','18:30–22:00','official'],
+['2027-08-21','Utängens loge','Tanumshede','','official','Utäng 2'],
+['2027-08-27','Bergviksparken','Bergvik','20:00–00:00','official'],
+['2027-09-05','Polketten, Liseberg','Göteborg','','official','Speltid 19:00–22:00 eller 19:00–23:00']
+].map((e,i)=>({id:String(i),date:e[0],venue:e[1],town:e[2],time:e[3],source:e[4],note:e[5]||''})).sort((a,b)=>a.date.localeCompare(b.date));
 const MEMBERS=[
 {name:'André Polgary',nick:'Sabben',role:'Kapellmästare · Sång · Gitarr · Saxofon',img:'andre.png',bio:'Kapellmästare med ansvar för ljud och ljus. Spelar även percussion och har ett stort intresse för country och Elvis Presley.',likes:'Fiske och golf'},
 {name:'Christer Rosenius',nick:'CH',role:'Trummor · Percussion',img:'christer.png',bio:'Bandets trummis och ansvarig för Sounders Facebook-sida. Inspireras bland annat av trummisarna Tommy Igoe och Dave Weckl.',likes:'Motorcyklar, camping och fiske'},
