@@ -136,3 +136,4 @@ dialog::backdrop{background:#100400d9}
 #admin-result .actions{justify-content:center}
 .admin-panel .admin-note{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
 #admin-status{min-height:1.5em;margin-top:15px;font-weight:650}
+.footer .watermark{font-size:15px;font-weight:750;color:var(--text)}
