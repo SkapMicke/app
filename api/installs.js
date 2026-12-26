@@ -38,10 +38,10 @@ async function runCommands(commands) {
 module.exports=async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET') {
-    if(!process.env.ADMIN_PASSWORD) return respond(res,503,{error:'Adminlösenord saknas i serverkonfigurationen.'});
+    if(!process.env.ADMIN_PASSWORD) return respond(res,503,{error:'Vercel saknar ADMIN_PASSWORD. Lägg till den under projektets miljövariabler och publicera om.'});
     if(!authorized(req)) return respond(res,401,{error:'Fel lösenord.'});
     if(!process.env.KV_REST_API_URL||!process.env.KV_REST_API_TOKEN) {
-      return respond(res,503,{error:'Installationslagring saknas i serverkonfigurationen.'});
+      return respond(res,503,{error:'Vercel saknar KV_REST_API_URL eller KV_REST_API_TOKEN. Lägg till dem under projektets miljövariabler.'});
     }
     try {
       const [count]=await runCommands([['SCARD',KEY]]);
@@ -65,7 +65,7 @@ module.exports=async function handler(req,res) {
     const id=body&&body.id;
     if(typeof id!=='string'||!UUID.test(id)) return respond(res,400,{error:'Ogiltigt installations-id.'});
     if(!process.env.KV_REST_API_URL||!process.env.KV_REST_API_TOKEN) {
-      return respond(res,503,{error:'Installationslagring saknas i serverkonfigurationen.'});
+      return respond(res,503,{error:'Vercel saknar KV_REST_API_URL eller KV_REST_API_TOKEN. Lägg till dem under projektets miljövariabler.'});
     }
     try {
       await runCommands([['SADD',KEY,id.toLowerCase()]]);

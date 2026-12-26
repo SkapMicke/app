@@ -42,14 +42,15 @@ Den lokala kopian är inte automatiskt kopplad till den tidigare publicerade web
 
 ## Admin och installationsräknare
 
-Adminsidan nås med knappen **Admin** längst ner i appens sidfot eller direkt via `/admin.html`. Den kräver ett lösenord som inte sparas i webbläsaren. I lokal utveckling startas servern i PowerShell så här:
+Adminsidan nås med knappen **Admin** längst ner i appens sidfot eller direkt via `/admin.html`. Den kräver ett lösenord som inte sparas i webbläsaren. Starta den lokala servern så här:
 
 ```powershell
-$env:ADMIN_PASSWORD = "byt-till-ett-langt-unikt-losenord"
 npm start
 ```
 
-Den lokala servern sparar unika installations-id:n i användarens hemkatalog. På Vercel behöver projektet dessutom en Redis-kompatibel REST-databas, till exempel Upstash, med miljövariablerna `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg även in ett starkt `ADMIN_PASSWORD` i projektets miljövariabler. `python -m http.server` kan fortfarande visa själva appen men har inte API:t för räknaren.
+Om `ADMIN_PASSWORD` inte är satt skapar servern ett slumpmässigt lösenord första gången och visar det i terminalen. Det sparas privat i `%USERPROFILE%\.sounders-app\admin-password`. Du kan också ange ett eget lösenord innan `npm start` med `$env:ADMIN_PASSWORD = "ditt-lösenord"`. Den lokala servern sparar installations-id:n i samma katalog. `python -m http.server` kan visa själva appen men har inte API:t för räknaren.
+
+På Vercel behöver projektet en Redis-kompatibel REST-databas, till exempel Upstash, med miljövariablerna `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg även in ett starkt `ADMIN_PASSWORD` i projektets miljövariabler.
 
 Räknaren registrerar bekräftade PWA-installationer när webbläsaren signalerar en installation eller när appen öppnas fristående från hemskärmen. Den mäter inte unika personer; om webbläsarens webbplatsdata rensas kan samma installation räknas igen.
 

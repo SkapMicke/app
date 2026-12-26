@@ -2,11 +2,13 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const { createHash, timingSafeEqual } = require('node:crypto');
+const { createHash, timingSafeEqual, randomBytes } = require('node:crypto');
 const root = __dirname;
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const installsFile = process.env.SOUNDERS_INSTALLS_FILE || path.join(os.homedir(), '.sounders-app', 'installations.json');
+const adminPasswordFile = path.join(os.homedir(), '.sounders-app', 'admin-password');
+let adminPassword = process.env.ADMIN_PASSWORD;
 let installWriteQueue = Promise.resolve();
 const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
@@ -19,12 +21,34 @@ function sendJson(res,status,body) {
   res.end(body===undefined?'':JSON.stringify(body));
 }
 
+async function loadOrCreateAdminPassword() {
+  await fs.mkdir(path.dirname(adminPasswordFile),{recursive:true});
+  try {
+    const password=(await fs.readFile(adminPasswordFile,'utf8')).trim();
+    if(!password) throw new Error('Local admin password file is empty.');
+    return password;
+  } catch(err) {
+    if(err.code!=='ENOENT') throw err;
+  }
+  const password=randomBytes(24).toString('hex');
+  try {
+    await fs.writeFile(adminPasswordFile,password,{encoding:'utf8',flag:'wx',mode:0o600});
+    console.log('Lokalt adminlösenord (spara det): '+password);
+    console.log('Lösenordet sparas i: '+adminPasswordFile);
+    return password;
+  } catch(err) {
+    if(err.code!=='EEXIST') throw err;
+    const existing=(await fs.readFile(adminPasswordFile,'utf8')).trim();
+    if(!existing) throw new Error('Local admin password file is empty.');
+    return existing;
+  }
+}
+
 function authorized(req) {
-  const password=process.env.ADMIN_PASSWORD;
   const authorization=req.headers.authorization||'';
-  if(!password||!authorization.startsWith('Bearer ')) return false;
+  if(!adminPassword||!authorization.startsWith('Bearer ')) return false;
   const supplied=authorization.slice(7);
-  return timingSafeEqual(createHash('sha256').update(supplied).digest(),createHash('sha256').update(password).digest());
+  return timingSafeEqual(createHash('sha256').update(supplied).digest(),createHash('sha256').update(adminPassword).digest());
 }
 
 async function readInstallations() {
@@ -68,7 +92,7 @@ async function readJsonBody(req) {
 
 async function handleInstallApi(req,res) {
   if(req.method==='GET') {
-    if(!process.env.ADMIN_PASSWORD) return sendJson(res,503,{error:'Adminlösenord saknas i serverkonfigurationen.'});
+    if(!adminPassword) return sendJson(res,503,{error:'Adminlösenord saknas i serverkonfigurationen.'});
     if(!authorized(req)) return sendJson(res,401,{error:'Fel lösenord.'});
     try {
       const ids=await readInstallations();
@@ -96,7 +120,7 @@ async function handleInstallApi(req,res) {
   return sendJson(res,405,{error:'Metoden stöds inte.'});
 }
 
-http.createServer(async (req,res) => {
+const server=http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,'http://localhost');
     if(url.pathname==='/api/installs') {await handleInstallApi(req,res);return;}
@@ -111,4 +135,14 @@ http.createServer(async (req,res) => {
     res.writeHead(200,{'Content-Type':mime[path.extname(target)], 'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});
     res.end(req.method==='HEAD'?undefined:content);
   } catch(err) {res.writeHead(404);res.end('Not found');}
-}).listen(port,host,()=>console.log('Sounders: http://'+host+':'+port));
+});
+
+async function start() {
+  if(!adminPassword) adminPassword=await loadOrCreateAdminPassword();
+  server.listen(port,host,()=>console.log('Sounders: http://'+host+':'+port));
+}
+
+start().catch(err=>{
+  console.error('Could not initialize the local admin password:',err);
+  process.exitCode=1;
+});
