@@ -42,7 +42,7 @@ Den lokala kopian är inte automatiskt kopplad till den tidigare publicerade web
 
 ## Admin och installationsräknare
 
-Adminsidan finns på `/admin.html` och kräver ett lösenord som inte sparas i webbläsaren. I lokal utveckling startas servern i PowerShell så här:
+Adminsidan nås med knappen **Admin** längst ner i appens sidfot eller direkt via `/admin.html`. Den kräver ett lösenord som inte sparas i webbläsaren. I lokal utveckling startas servern i PowerShell så här:
 
 ```powershell
 $env:ADMIN_PASSWORD = "byt-till-ett-langt-unikt-losenord"
