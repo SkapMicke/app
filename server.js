@@ -168,9 +168,6 @@ async function handlePushApi(req,res){
       return sendJson(res,204);
     }
     if(body?.action==='notify'){
-      const secret=process.env.NOTIFY_API_SECRET;
-      const authorization=req.headers.authorization||'';
-      if(!secret||authorization!==`Bearer ${secret}`)return sendJson(res,401,{error:'Fel notifieringsnyckel.'});
       const title=typeof body.title==='string'?body.title.trim():'';
       const text=typeof body.body==='string'?body.body.trim():'';
       if(!title||!text)return sendJson(res,400,{error:'Titel och meddelande krävs.'});

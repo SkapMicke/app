@@ -76,9 +76,6 @@ module.exports=async function handler(req,res){
       return respond(res,204);
     }
     if(req.method==='POST'&&body?.action==='notify'){
-      const authorization=req.headers.authorization||'';
-      const secret=process.env.NOTIFY_API_SECRET;
-      if(!secret||authorization!==`Bearer ${secret}`)return respond(res,401,{error:'Fel notifieringsnyckel.'});
       const title=typeof body.title==='string'?body.title.trim():'';
       const text=typeof body.body==='string'?body.body.trim():'';
       if(!title||!text)return respond(res,400,{error:'Titel och meddelande krävs.'});
