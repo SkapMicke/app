@@ -98,6 +98,7 @@ function enableNotifications(requestPermission=false){
 async function registerNotifications(requestPermission){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
     updateNotificationStatus();
+    toast('Pushnotiser stöds inte i den här webbläsaren.');
     return;
   }
   let permission=Notification.permission;
@@ -116,11 +117,15 @@ async function registerNotifications(requestPermission){
       console.error('Could not request notification permission:',error);
       notificationRegistration='failed';
       updateNotificationStatus();
+      toast('Kunde inte begära tillstånd för appnotiser: '+error.message);
       return;
     }
   }
   if(permission!=='granted'){
     updateNotificationStatus();
+    toast(permission==='denied'
+      ?'Aviseringar är blockerade i telefonens inställningar.'
+      :'Inget tillstånd gavs för appnotiser.');
     return;
   }
   notificationRegistration='pending';
@@ -150,10 +155,12 @@ async function registerNotifications(requestPermission){
     }
     notificationRegistration='ready';
     updateNotificationStatus();
+    toast('Appnotiser är aktiverade på den här enheten.');
   }catch(error){
     console.error('Could not enable notifications:',error);
     notificationRegistration='failed';
     updateNotificationStatus();
+    toast('Kunde inte registrera appnotiser: '+error.message);
   }
 }
 function updateNotificationStatus(){
@@ -207,7 +214,7 @@ function showInstall(){
     (installPrompt?'<button class="primary" data-prompt>Ladda ner app</button>':'<ol>'+steps+'</ol>')+'</div>');
 }
 function exportICS(e){const esc=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const date=e.date.replaceAll('-',''),time=e.time.split('–');const plus=new Date(dateObj(e.date).getTime()+86400000).toISOString().slice(0,10).replaceAll('-','');let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Sounders fanapp//Spelplan//SV','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:sounders-'+date+'-'+e.id+'@sounders-app','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),'SUMMARY:'+esc('Sounders – '+e.venue),'LOCATION:'+esc(e.venue+', '+e.town),'DESCRIPTION:'+esc((e.note?e.note+'\n':'')+'Kontrollera spelningen hos arrangören. Källa: '+SOURCES[e.source])];if(time.length===2){let endDate=time[1]=== '00:00'||time[1]<time[0]?plus:date;lines.push('DTSTART:'+date+'T'+time[0].replace(':','')+'00','DTEND:'+endDate+'T'+time[1].replace(':','')+'00')}else{lines.push('DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+plus)}if(e.note==='Preliminärt')lines.push('STATUS:TENTATIVE');lines.push('END:VEVENT','END:VCALENDAR');let url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='Sounders-'+e.date+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Kalenderfilen har skapats')}
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if('close' in d){dialog.close();return}if('install' in d||'prompt' in d){install();return}if('notifications' in d){if(dialog.open)dialog.close();enableNotifications(true);return}if('event' in d){const e=EVENTS.find(e=>e.id===d.event);if(e)showEvent(e);return}if('member' in d){showMember(Number(d.member));return}if('gallery' in d){openGalleryImage(Number(d.gallery));return}if('mode' in d){mode=d.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('active',el.dataset.mode===mode));renderResults();return}if('ics' in d){exportICS(EVENTS.find(e=>e.id===d.ics));return}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if('close' in d){dialog.close();return}if('install' in d||'prompt' in d){install();return}if('notifications' in d){enableNotifications(true);if(dialog.open)dialog.close();return}if('event' in d){const e=EVENTS.find(e=>e.id===d.event);if(e)showEvent(e);return}if('member' in d){showMember(Number(d.member));return}if('gallery' in d){openGalleryImage(Number(d.gallery));return}if('mode' in d){mode=d.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('active',el.dataset.mode===mode));renderResults();return}if('ics' in d){exportICS(EVENTS.find(e=>e.id===d.ics));return}});
 function openMenu(){document.body.classList.add('menu-open');const button=document.querySelector('[data-menu]');if(button)button.setAttribute('aria-expanded','true')}
 function closeMenu(){document.body.classList.remove('menu-open');const button=document.querySelector('[data-menu]');if(button)button.setAttribute('aria-expanded','false')}
 document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>document.body.classList.contains('menu-open')?closeMenu():openMenu()));
