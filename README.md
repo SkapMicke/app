@@ -40,19 +40,29 @@ Publicera filerna i rotmappen på en HTTPS-webbserver. Chrome på Android och Sa
 
 Den lokala kopian är inte automatiskt kopplad till den tidigare publicerade webbappen: ändringar i filerna måste publiceras separat.
 
-## Admin och installationsräknare
+## Installationer och Discord
 
-Adminsidan nås med knappen **Admin** längst ner i appens sidfot eller direkt via `/admin.html`. Den kräver ett lösenord som inte sparas i webbläsaren. Starta den lokala servern så här:
+Den lokala servern sparar bekräftade installations-id:n i `%USERPROFILE%\.sounders-app\installations.json`.
+
+För ett Discord-meddelande vid varje ny installation, skapa en webhook i önskad kanal och starta servern med:
 
 ```powershell
+$env:DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 npm start
 ```
 
-Om `ADMIN_PASSWORD` inte är satt skapar servern ett slumpmässigt lösenord första gången och visar det i terminalen. Det sparas privat i `%USERPROFILE%\.sounders-app\admin-password`. Du kan också ange ett eget lösenord innan `npm start` med `$env:ADMIN_PASSWORD = "ditt-lösenord"`. Den lokala servern sparar installations-id:n i samma katalog. `python -m http.server` kan visa själva appen men har inte API:t för räknaren.
+För en Discord-slashbot:
 
-På Vercel kan räknaren använda en direkt Redis-anslutning via `REDIS_URL` (`redis://` eller `rediss://`), eller Redis REST med `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg in anslutningsuppgifterna som hemliga miljövariabler i Vercel, aldrig i källkoden, och ange även `ADMIN_PASSWORD`.
+```powershell
+$env:DISCORD_BOT_TOKEN="bot-token"
+$env:DISCORD_CLIENT_ID="applikations-id"
+$env:DISCORD_GUILD_ID="server-id"
+npm run discord
+```
 
-Räknaren registrerar bekräftade PWA-installationer när webbläsaren signalerar en installation eller när appen öppnas fristående från hemskärmen. Den mäter inte unika personer; om webbläsarens webbplatsdata rensas kan samma installation räknas igen.
+Använd kommandot `/nedladdningar` i Discord. `DISCORD_GUILD_ID` är valfritt för snabb registrering i en server; utan den registreras kommandot globalt.
+
+På Vercel kan räknaren använda `REDIS_URL` eller både `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg in `DISCORD_WEBHOOK_URL` som en separat hemlig miljövariabel för automatiska meddelanden.
 
 ## Källor och bilder
 

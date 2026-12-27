@@ -1,5 +1,3 @@
-const { createHash, timingSafeEqual } = require('node:crypto');
-
 const KEY='sounders:installations';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let redisClient;
@@ -12,14 +10,6 @@ function respond(res,status,body) {
   if(body===undefined) return res.end();
   res.setHeader('Content-Type','application/json; charset=utf-8');
   res.end(JSON.stringify(body));
-}
-
-function authorized(req) {
-  const password=process.env.ADMIN_PASSWORD;
-  const authorization=req.headers.authorization||'';
-  if(!password||!authorization.startsWith('Bearer ')) return false;
-  const supplied=authorization.slice(7);
-  return timingSafeEqual(createHash('sha256').update(supplied).digest(),createHash('sha256').update(password).digest());
 }
 
 async function runCommands(commands) {
@@ -63,8 +53,6 @@ function hasStorageConfig() {
 module.exports=async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET') {
-    if(!process.env.ADMIN_PASSWORD) return respond(res,503,{error:'Vercel saknar ADMIN_PASSWORD. Lägg till den under projektets miljövariabler och publicera om.'});
-    if(!authorized(req)) return respond(res,401,{error:'Fel lösenord.'});
     if(!hasStorageConfig()) {
       return respond(res,503,{error:'Sätt REDIS_URL eller både KV_REST_API_URL och KV_REST_API_TOKEN i projektets miljövariabler.'});
     }
@@ -93,7 +81,15 @@ module.exports=async function handler(req,res) {
       return respond(res,503,{error:'Sätt REDIS_URL eller både KV_REST_API_URL och KV_REST_API_TOKEN i projektets miljövariabler.'});
     }
     try {
-      await runCommands([['SADD',KEY,id.toLowerCase()]]);
+      const [added]=await runCommands([['SADD',KEY,id.toLowerCase()]]);
+      if(Number(added)>0&&process.env.DISCORD_WEBHOOK_URL) {
+        const [count]=await runCommands([['SCARD',KEY]]);
+        await fetch(process.env.DISCORD_WEBHOOK_URL,{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({content:'Nedladdning nr **'+count+'**: en ny person har installerat Sounders-appen.',allowed_mentions:{parse:[]}}),
+        });
+      }
       return respond(res,204);
     } catch(err) {
       console.error('Could not record app installation:',err);

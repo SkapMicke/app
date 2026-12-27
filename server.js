@@ -2,53 +2,23 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
-const { createHash, timingSafeEqual, randomBytes } = require('node:crypto');
 const root = __dirname;
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const installsFile = process.env.SOUNDERS_INSTALLS_FILE || path.join(os.homedir(), '.sounders-app', 'installations.json');
-const adminPasswordFile = path.join(os.homedir(), '.sounders-app', 'admin-password');
-let adminPassword = process.env.ADMIN_PASSWORD;
 let installWriteQueue = Promise.resolve();
+let galleryCache=null;
+let galleryCacheTime=0;
 const mime = {
   '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8', '.webmanifest':'application/manifest+json',
   '.png':'image/png', '.jpg':'image/jpeg', '.json':'application/json; charset=utf-8',
+  '.txt':'text/plain; charset=utf-8',
 };
 
 function sendJson(res,status,body) {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
   res.end(body===undefined?'':JSON.stringify(body));
-}
-
-async function loadOrCreateAdminPassword() {
-  await fs.mkdir(path.dirname(adminPasswordFile),{recursive:true});
-  try {
-    const password=(await fs.readFile(adminPasswordFile,'utf8')).trim();
-    if(!password) throw new Error('Local admin password file is empty.');
-    return password;
-  } catch(err) {
-    if(err.code!=='ENOENT') throw err;
-  }
-  const password=randomBytes(24).toString('hex');
-  try {
-    await fs.writeFile(adminPasswordFile,password,{encoding:'utf8',flag:'wx',mode:0o600});
-    console.log('Lokalt adminlösenord (spara det): '+password);
-    console.log('Lösenordet sparas i: '+adminPasswordFile);
-    return password;
-  } catch(err) {
-    if(err.code!=='EEXIST') throw err;
-    const existing=(await fs.readFile(adminPasswordFile,'utf8')).trim();
-    if(!existing) throw new Error('Local admin password file is empty.');
-    return existing;
-  }
-}
-
-function authorized(req) {
-  const authorization=req.headers.authorization||'';
-  if(!adminPassword||!authorization.startsWith('Bearer ')) return false;
-  const supplied=authorization.slice(7);
-  return timingSafeEqual(createHash('sha256').update(supplied).digest(),createHash('sha256').update(adminPassword).digest());
 }
 
 async function readInstallations() {
@@ -66,11 +36,12 @@ async function readInstallations() {
 function addInstallation(id) {
   const write=async()=>{
     const ids=await readInstallations();
-    if(ids.includes(id)) return;
+    if(ids.includes(id)) return false;
     await fs.mkdir(path.dirname(installsFile),{recursive:true});
     const temporary=installsFile+'.tmp-'+process.pid;
     await fs.writeFile(temporary,JSON.stringify([...ids,id]),'utf8');
     await fs.rename(temporary,installsFile);
+    return true;
   };
   const operation=installWriteQueue.then(write,write);
   installWriteQueue=operation.catch(()=>{});
@@ -90,10 +61,70 @@ async function readJsonBody(req) {
   }
 }
 
+async function sendDiscordInstallNotification() {
+  const webhookUrl=process.env.DISCORD_WEBHOOK_URL;
+  if(!webhookUrl) return;
+  const ids=await readInstallations();
+  try {
+    await fetch(webhookUrl,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        content:'Nedladdning nr **'+ids.length+'**: en ny person har installerat Sounders-appen.',
+        allowed_mentions:{parse:[]},
+      }),
+    });
+  } catch(err) {
+    console.error('Could not send Discord installation notification:',err);
+  }
+}
+
+async function handleGalleryApi(res) {
+  const now=Date.now();
+  if(galleryCache&&now-galleryCacheTime<30*60*1000) return sendJson(res,200,{images:galleryCache});
+  try {
+    const response=await fetch('https://www.sounders.se/galleri/',{headers:{'User-Agent':'SoundersApp/1.0'}});
+    if(!response.ok) throw new Error('Official gallery returned '+response.status+'.');
+    const html=await response.text();
+    const matches=[...html.matchAll(/https:\/\/www\.sounders\.se\/wp-content\/uploads\/[^"'<> ]+\.(?:jpg|jpeg|png)/gi)].map(match=>match[0].replaceAll('&amp;','&'));
+    const images=[...new Set(matches)].map(src=>src.replace(/-\d+x\d+(?=\.(?:jpg|jpeg|png)$)/i,''));
+    if(!images.length) throw new Error('No images found.');
+    galleryCache=[...new Set(images)];
+    galleryCacheTime=now;
+    return sendJson(res,200,{images:galleryCache});
+  } catch(err) {
+    console.error('Could not fetch official gallery:',err);
+    return sendJson(res,502,{error:'Kunde inte hämta bildgalleriet från Sounders.'});
+  }
+}
+
+let historyCache=null;
+let historyCacheTime=0;
+async function handleHistoryApi(res) {
+  const now=Date.now();
+  if(historyCache&&now-historyCacheTime<30*60*1000) return sendJson(res,200,{sections:historyCache});
+  try {
+    const response=await fetch('https://www.sounders.se/historia/',{headers:{'User-Agent':'SoundersApp/1.0'}});
+    if(!response.ok) throw new Error('Official history returned '+response.status+'.');
+    const html=await response.text();
+    const content=html.match(/<main[\s\S]*?<footer/is)?.[0]||html.match(/<article[\s\S]*?<\/article>/is)?.[0]||html;
+    const blocks=[...content.matchAll(/<(h[1-6]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(match=>{
+      const type=match[1].toLowerCase();
+      const text=match[2].replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#8211;/g,'–').replace(/&#8217;/g,'’').replace(/\s+/g,' ').trim();
+      return text?{type,text}:null;
+    }).filter(Boolean).filter(block=>block.text.length>20&&!/cookie|integrity policy/i.test(block.text));
+    if(!blocks.length) throw new Error('No history text found.');
+    historyCache=blocks;
+    historyCacheTime=now;
+    return sendJson(res,200,{sections:historyCache});
+  } catch(err) {
+    console.error('Could not fetch official history:',err);
+    return sendJson(res,502,{error:'Kunde inte hämta historien från Sounders.'});
+  }
+}
+
 async function handleInstallApi(req,res) {
   if(req.method==='GET') {
-    if(!adminPassword) return sendJson(res,503,{error:'Adminlösenord saknas i serverkonfigurationen.'});
-    if(!authorized(req)) return sendJson(res,401,{error:'Fel lösenord.'});
     try {
       const ids=await readInstallations();
       return sendJson(res,200,{count:ids.length});
@@ -108,7 +139,8 @@ async function handleInstallApi(req,res) {
       if(!body||typeof body.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id)) {
         return sendJson(res,400,{error:'Ogiltigt installations-id.'});
       }
-      await addInstallation(body.id.toLowerCase());
+      const isNew=await addInstallation(body.id.toLowerCase());
+      if(isNew) await sendDiscordInstallNotification(body.id.toLowerCase());
       return sendJson(res,204);
     } catch(err) {
       const status=err.statusCode||500;
@@ -124,6 +156,8 @@ const server=http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,'http://localhost');
     if(url.pathname==='/api/installs') {await handleInstallApi(req,res);return;}
+    if(url.pathname==='/api/gallery') {if(req.method==='GET'){await handleGalleryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
+    if(url.pathname==='/api/history') {if(req.method==='GET'){await handleHistoryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
     if (!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return;}
     let reqPath = decodeURIComponent(url.pathname);
     if(reqPath === '/') reqPath='/index.html';
@@ -138,11 +172,10 @@ const server=http.createServer(async (req,res) => {
 });
 
 async function start() {
-  if(!adminPassword) adminPassword=await loadOrCreateAdminPassword();
   server.listen(port,host,()=>console.log('Sounders: http://'+host+':'+port));
 }
 
 start().catch(err=>{
-  console.error('Could not initialize the local admin password:',err);
+  console.error('Could not start the local server:',err);
   process.exitCode=1;
 });

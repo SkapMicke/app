@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Lokal redigerbar Sounders-app",
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "redis": "^5.0.0" },
+  "scripts": { "start": "node server.js", "discord": "node discord-bot.js" },
+  "dependencies": { "discord.js": "^14.22.1", "redis": "^5.0.0" },
   "engines": { "node": ">=18" }
 }
