@@ -104,7 +104,16 @@ client.on('interactionCreate',async interaction=>{
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||'Notifieringstjänsten svarade med '+response.status+'.');
-      await interaction.editReply('Appnotisen skickades till **'+result.sent+'** prenumeranter.'+(result.removed?' '+result.removed+' ogiltiga prenumerationer togs bort.':''));
+      if(!Number.isSafeInteger(result.sent)||!Number.isSafeInteger(result.total)||!Number.isSafeInteger(result.failed)){
+        throw new Error('Notifieringstjänsten returnerade inget giltigt prenumerationsresultat. Kontrollera att appen är uppdaterad.');
+      }
+      if(result.total===0){
+        await interaction.editReply('Ingen enhet är registrerad för appnotiser ännu (**0 prenumeranter**). Öppna appen på mobilen → Mer → Appnotiser → Aktivera appnotiser. Om aviseringar är blockerade behöver du först tillåta dem i telefonens inställningar.');
+      }else if(result.sent===0){
+        await interaction.editReply('Hittade **'+result.total+'** prenumerationer, men ingen notis kunde levereras ('+result.failed+' misslyckade). Kontrollera att VAPID-nycklarna i driftsmiljön är samma som när enheten prenumererade.'+(result.removed?' '+result.removed+' utgångna prenumerationer togs bort.':''));
+      }else{
+        await interaction.editReply('Appnotisen levererades till **'+result.sent+' av '+result.total+'** prenumeranter.'+(result.failed?' '+result.failed+' leveranser misslyckades.':'')+(result.removed?' '+result.removed+' utgångna prenumerationer togs bort.':''));
+      }
     }catch(error){
       console.error('Could not send app notification:',error);
       await interaction.editReply('Kunde inte skicka appnotisen: '+error.message);

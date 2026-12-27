@@ -1,3 +1,4 @@
+const {timingSafeEqual}=require('node:crypto');
 const SUBSCRIPTIONS_KEY='sounders:push-subscriptions';
 let redisClient;
 let redisConnectPromise;
@@ -55,12 +56,25 @@ async function configurePush(){
   return {publicKey,webPush};
 }
 
+function hasValidNotifySecret(req,secret){
+  const authorization=req.headers?.authorization;
+  if(typeof authorization!=='string'||!authorization.startsWith('Bearer '))return false;
+  const provided=Buffer.from(authorization.slice(7));
+  const expected=Buffer.from(secret);
+  return provided.length===expected.length&&timingSafeEqual(provided,expected);
+}
+
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   try{
     let body=req.body;
     if(typeof body==='string'){
       try{body=JSON.parse(body)}catch{return respond(res,400,{error:'Ogiltig JSON.'})}
+    }
+    if(req.method==='POST'&&body?.action==='notify'){
+      const secret=process.env.NOTIFY_API_SECRET;
+      if(!secret)return respond(res,503,{error:'NOTIFY_API_SECRET saknas i serverns miljövariabler.'});
+      if(!hasValidNotifySecret(req,secret))return respond(res,401,{error:'Otillåten notifieringsbegäran.'});
     }
     let publicKey=process.env.VAPID_PUBLIC_KEY;
     let webPush;
@@ -83,9 +97,14 @@ module.exports=async function handler(req,res){
       const payload=JSON.stringify({title,body:text,url:body.url||'https://www.soundersapp.se/'});
       let sent=0;
       let removed=0;
+      let failed=0;
       await Promise.all((subscriptions||[]).map(async value=>{
         let subscription;
-        try{subscription=JSON.parse(value)}catch{return}
+        try{subscription=JSON.parse(value)}catch(error){
+          failed++;
+          console.error('Could not parse stored push subscription:',error);
+          return;
+        }
         try{
           await webPush.sendNotification(subscription,payload);
           sent++;
@@ -93,10 +112,13 @@ module.exports=async function handler(req,res){
           if(error.statusCode===410||error.statusCode===404){
             removed++;
             await runCommands([['SREM',SUBSCRIPTIONS_KEY,value]]);
-          }else console.error('Could not send push notification:',error);
+          }else{
+            failed++;
+            console.error('Could not send push notification:',error);
+          }
         }
       }));
-      return respond(res,200,{sent,removed});
+      return respond(res,200,{sent,total:(subscriptions||[]).length,failed,removed});
     }
     res.setHeader('Allow','GET, POST');
     return respond(res,405,{error:'Metoden stöds inte.'});

@@ -5,7 +5,7 @@
 @media(max-width:350px){.header .install span:last-child{display:none}.hero-copy .actions{width:100%}.hero-copy .primary,.hero-copy .secondary{flex:1;padding:10px 8px}.hero-pic span{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-.install[hidden]{display:none}
+.install[hidden],.primary[hidden]{display:none}
 
 .download-only :is(.brand,.desktopnav,.bottomnav,#app),
 .installed :is(.install,.install-panel){display:none}

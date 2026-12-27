@@ -75,12 +75,16 @@ På Vercel kan räknaren använda `REDIS_URL` eller både `KV_REST_API_URL` och 
 
 ## Appnotiser
 
-Appanvändare aktiverar notiser via **Mer → Appnotiser**. På servern behövs följande hemliga miljövariabler:
+Appanvändare aktiverar notiser via **Mer → Appnotiser → Aktivera appnotiser**. Webbläsaren kräver ett uttryckligt godkännande; det går inte att prenumerera tyst automatiskt. Om notiser tidigare blockerats måste användaren först tillåta dem i telefonens webbplatsinställningar. På iPhone/iPad behöver appen vara tillagd på hemskärmen.
+
+På samma driftsmiljö som `www.soundersapp.se` behövs följande miljövariabler:
 
 - `VAPID_PUBLIC_KEY`
 - `VAPID_PRIVATE_KEY`
 - `NOTIFY_API_SECRET`
 - `REDIS_URL` eller `KV_REST_API_URL` och `KV_REST_API_TOKEN` för lagring av prenumerationer
+
+Använd samma VAPID-nycklar och prenumerationslager för både registrering och utskick. Ändras VAPID-nycklarna behöver användarnas enheter prenumerera på nytt.
 
 Starta Discord-boten med samma `NOTIFY_API_SECRET` och publicerade appnotis-API:
 

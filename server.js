@@ -1,4 +1,5 @@
 const http = require('node:http');
+const {timingSafeEqual}=require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -20,6 +21,14 @@ const mime = {
 function sendJson(res,status,body) {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
   res.end(body===undefined?'':JSON.stringify(body));
+}
+
+function hasValidNotifySecret(req,secret){
+  const authorization=req.headers.authorization;
+  if(typeof authorization!=='string'||!authorization.startsWith('Bearer '))return false;
+  const provided=Buffer.from(authorization.slice(7));
+  const expected=Buffer.from(secret);
+  return provided.length===expected.length&&timingSafeEqual(provided,expected);
 }
 
 async function readInstallations() {
@@ -149,6 +158,11 @@ async function handlePushApi(req,res){
     if(req.method==='GET')return sendJson(res,200,{publicKey});
     if(req.method==='POST'){
       const body=await readJsonBody(req);
+      if(body?.action==='notify'){
+        const secret=process.env.NOTIFY_API_SECRET;
+        if(!secret)return sendJson(res,503,{error:'NOTIFY_API_SECRET saknas i serverns miljövariabler.'});
+        if(!hasValidNotifySecret(req,secret))return sendJson(res,401,{error:'Otillåten notifieringsbegäran.'});
+      }
       let webPush;
       if(body?.action==='notify'||body?.action==='subscribe'){
         const module=await import('web-push');
@@ -175,6 +189,7 @@ async function handlePushApi(req,res){
       const payload=JSON.stringify({title,body:text,url:body.url||'https://www.soundersapp.se/'});
       let sent=0;
       let removed=0;
+      let failed=0;
       const active=[];
       for(const subscription of subscriptions){
         try{
@@ -183,11 +198,15 @@ async function handlePushApi(req,res){
           active.push(subscription);
         }catch(error){
           if(error.statusCode===410||error.statusCode===404)removed++;
-          else active.push(subscription);
+          else{
+            failed++;
+            active.push(subscription);
+            console.error('Could not send push notification:',error);
+          }
         }
       }
       await writePushSubscriptions(active);
-      return sendJson(res,200,{sent,removed});
+      return sendJson(res,200,{sent,total:subscriptions.length,failed,removed});
     }
     }
     res.setHeader('Allow','GET, POST');
