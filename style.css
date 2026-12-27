@@ -147,8 +147,9 @@ dialog::backdrop{background:#100400d9}
 #tour .leaflet-bar a.leaflet-disabled{background:#391300;color:#bd7222}
 ::selection{background:#ffbc00;color:#290900}
 @media(max-width:650px){
-.installed:has(.hero) .header{display:none}
-.installed:has(.hero) .shell{padding-top:calc(16px + env(safe-area-inset-top))}
+.installed .header-inner{justify-content:space-between}
+.installed .header .brand{margin-right:auto}
+.installed .nav-toggle{display:grid}
 }
 @media(max-width:370px){
 .hero .actions a{padding:9px 6px;font-size:13px;gap:4px;white-space:nowrap}
