@@ -142,15 +142,22 @@ async function handleHistoryApi(res) {
 }
 
 async function handlePushApi(req,res){
-  const webPush=require('web-push');
   try{
     const publicKey=process.env.VAPID_PUBLIC_KEY;
     const privateKey=process.env.VAPID_PRIVATE_KEY;
-    if(!publicKey||!privateKey)return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
-    webPush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:info@sounders.se',publicKey,privateKey);
+    if(req.method==='POST'&&(!publicKey||!privateKey))return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
     if(req.method==='GET')return sendJson(res,200,{publicKey});
     if(req.method==='POST'){
       const body=await readJsonBody(req);
+      let webPush;
+      if(body?.action==='notify'||body?.action==='subscribe'){
+        const module=await import('web-push');
+        webPush=module.default||module;
+      }
+      if(body?.action==='notify'||body?.action==='subscribe'){
+        if(!publicKey||!privateKey)return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
+        webPush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:info@sounders.se',publicKey,privateKey);
+      }
     if(body?.action==='subscribe'){
       if(!body.subscription?.endpoint||!body.subscription?.keys)return sendJson(res,400,{error:'Ogiltig push-prenumeration.'});
       const subscriptions=await readPushSubscriptions();

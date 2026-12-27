@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
@@ -15,7 +17,7 @@ if(!token||!clientId) {
 
 async function readInstallCount() {
   const apiUrl=process.env.SOUNDERS_API_URL||
-    (process.env.SOUNDERS_SITE_URL?process.env.SOUNDERS_SITE_URL.replace(/\/+$/,'')+'/api/installs':'http://localhost:8080/api/installs');
+    (process.env.SOUNDERS_SITE_URL?process.env.SOUNDERS_SITE_URL.replace(/\/+$/,'')+'/api/installs':'https://www.soundersapp.se/api/installs');
   try {
     const response=await fetch(apiUrl,{headers:{Accept:'application/json'},cache:'no-store'});
     if(!response.ok) throw new Error('Installation API returned '+response.status+'.');
@@ -60,20 +62,32 @@ async function registerCommands() {
 
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
 client.once('ready',()=>console.log('Discord-bot klar som '+client.user.tag));
+client.on('error',error=>{
+  console.error('Discord-klientfel:',error);
+});
+client.on('shardError',error=>{
+  console.error('Discord-shardfel:',error);
+});
 client.on('interactionCreate',async interaction=>{
   if(!interaction.isChatInputCommand()) return;
+  try{
   if(interaction.commandName==='nedladdningar') {
-    await interaction.deferReply();
     try {
+      await interaction.deferReply();
       const count=await readInstallCount();
       await interaction.editReply('Sounders-appen har installerats **'+count.toLocaleString('sv-SE')+'** gånger.');
     } catch(err) {
       console.error('Could not read installation count:',err);
-      await interaction.editReply('Kunde inte läsa installationsräknaren just nu.');
+      if(interaction.deferred) await interaction.editReply('Kunde inte läsa installationsräknaren just nu.');
     }
   }
   if(interaction.commandName==='appnotis'){
-    await interaction.deferReply();
+    try{
+      await interaction.deferReply();
+    }catch(error){
+      console.error('Could not acknowledge app notification command:',error);
+      return;
+    }
     const title=interaction.options.getString('titel')||'Sounders';
     const body=interaction.options.getString('meddelande');
     const notifyUrl=(process.env.NOTIFY_API_URL||'https://www.soundersapp.se/api/push');
@@ -95,6 +109,13 @@ client.on('interactionCreate',async interaction=>{
       console.error('Could not send app notification:',error);
       await interaction.editReply('Kunde inte skicka appnotisen: '+error.message);
     }
+  }
+  }catch(error){
+    if(error.code===10062){
+      console.warn('Discord-interaktionen hade redan löpt ut.');
+      return;
+    }
+    console.error('Discord-interaktionsfel:',error);
   }
 });
 

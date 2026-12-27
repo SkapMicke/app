@@ -1,5 +1,3 @@
-const webPush=require('web-push');
-
 const SUBSCRIPTIONS_KEY='sounders:push-subscriptions';
 let redisClient;
 let redisConnectPromise;
@@ -47,18 +45,25 @@ async function runCommands(commands){
   return result.map(item=>item.result);
 }
 
-function configurePush(){
+async function configurePush(){
+  const module=await import('web-push');
+  const webPush=module.default||module;
   const publicKey=process.env.VAPID_PUBLIC_KEY;
   const privateKey=process.env.VAPID_PRIVATE_KEY;
   if(!publicKey||!privateKey) throw new Error('VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.');
   webPush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:info@sounders.se',publicKey,privateKey);
-  return publicKey;
+  return {publicKey,webPush};
 }
 
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   try{
-    const publicKey=configurePush();
+    let publicKey=process.env.VAPID_PUBLIC_KEY;
+    if(req.method==='POST'&&body?.action==='notify'){
+      const configured=await configurePush();
+      publicKey=configured.publicKey;
+      var webPush=configured.webPush;
+    }
     let body=req.body;
     if(typeof body==='string'){
       try{body=JSON.parse(body)}catch{return respond(res,400,{error:'Ogiltig JSON.'})}
