@@ -1,4 +1,4 @@
-const ICONS={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2m4 0h2"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-4-5"/>',heart:'<path d="M20.8 8.6c0 3.3-3.1 6.5-8.8 11.4C6.3 15.1 3.2 11.9 3.2 8.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.8 1.9Z"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',phone:'<path d="M7 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2z"/>',external:'<path d="M14 4h6v6m0-6-9 9M12 4H5v15h15v-7"/>',music:'<path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>',spotify:'<circle cx="12" cy="12" r="9"/><path d="M7.5 10c3.4-1 6.7-.7 9.5.8M8.2 13c2.8-.8 5.5-.5 7.8.8m-7 1.8c2-.5 4-.3 5.7.7"/>',facebook:'<path d="M14 8h2V5h-2a4 4 0 0 0-4 4v2H8v3h2v5h3v-5h2.5l.5-3h-3V9a1 1 0 0 1 1-1z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M5 11H3v10h18V11h-2"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l3 2"/>'};
+const ICONS={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 15h2m4 0h2"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m5 9v-2a5 5 0 0 0-4-5"/>',heart:'<path d="M20.8 8.6c0 3.3-3.1 6.5-8.8 11.4C6.3 15.1 3.2 11.9 3.2 8.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.8 1.9Z"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',search:'<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',phone:'<path d="M7 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2z"/>',external:'<path d="M14 4h6v6m0-6-9 9M12 4H5v15h15v-7"/>',music:'<path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>',spotify:'<circle cx="12" cy="12" r="9"/><path d="M7.5 10c3.4-1 6.7-.7 9.5.8M8.2 13c2.8-.8 5.5-.5 7.8.8m-7 1.8c2-.5 4-.3 5.7.7"/>',facebook:'<path d="M14 8h2V5h-2a4 4 0 0 0-4 4v2H8v3h2v5h3v-5h2.5l.5-3h-3V9a1 1 0 0 1 1-1z"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M5 11H3v10h18V11h-2"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l3 2"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/>'};
 const ico=n=>'<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+(ICONS[n]||'')+'</svg></span>';
 document.querySelectorAll('[data-icon]').forEach(x=>{x.innerHTML=ico(x.dataset.icon)});
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog'),dialogContent=document.querySelector('#dialog-content');
@@ -27,7 +27,7 @@ function gallery(){const shell='<div class="page-head"><h1>Bildgalleri</h1><p>Fo
 async function loadGallery(){const grid=document.querySelector('#gallery-grid');if(!grid)return;try{const response=await fetch('./api/gallery',{cache:'no-store'});if(!response.ok)throw new Error('Kunde inte hämta galleriet.');const body=await response.json();galleryImages=body.images||[];if(!galleryImages.length)throw new Error('Inga bilder hittades.');grid.innerHTML=galleryImages.map((src,i)=>'<button class="gallery-item" data-gallery="'+i+'" aria-label="Visa bild '+(i+1)+'"><img src="'+escapeHtml(src)+'" loading="lazy" alt="Bild från Sounders officiella galleri"></button>').join('')}catch(error){grid.innerHTML='<div class="empty"><h3>Galleriet kunde inte laddas</h3><p>'+escapeHtml(error.message)+'</p><a class="primary" href="https://www.sounders.se/galleri/" target="_blank" rel="noopener">Öppna officiellt galleri</a></div>'}}
 let galleryImages=[];
 async function openGalleryImage(index){if(!galleryImages.length){const response=await fetch('./api/gallery',{cache:'no-store'});const body=await response.json();galleryImages=body.images||[]}const src=galleryImages[index];if(src)modal('<div class="kicker">Sounders · Bildgalleri</div><img class="gallery-modal-image" src="'+escapeHtml(src)+'" alt="Bild från Sounders officiella galleri"><a class="primary" href="https://www.sounders.se/galleri/" target="_blank" rel="noopener">Se originalgalleriet</a>')}
-function more(){return '<div class="page-head"><h1>Mer om Sounders</h1><p>Håll kontakten och upptäck bandets musik och historia.</p></div><div class="moregrid"><section class="panel"><h2>Kontakt och bokning</h2><p>För frågor om bandet eller bokning av en spelning.</p><div class="linklist"><a class="linkrow" href="mailto:info@sounders.se">'+ico('mail')+' info@sounders.se</a><a class="linkrow" href="tel:+46709574770">'+ico('phone')+' 070-957 47 70</a><a class="linkrow" href="https://www.sounders.se/kontakt/" target="_blank" rel="noopener">Alla bokningskontakter'+ico('external')+'</a></div></section><section class="panel"><h2>Följ bandet</h2><div class="linklist"><a class="linkrow" href="https://www.sounders.se/" target="_blank" rel="noopener">'+ico('globe')+' Officiell hemsida'+ico('external')+'</a><a class="linkrow" href="https://www.sounders.se/diskografi/" target="_blank" rel="noopener">'+ico('music')+' Diskografi'+ico('external')+'</a><a class="linkrow" href="'+SOURCES.official+'" target="_blank" rel="noopener">'+ico('calendar')+' Officiell spelplan'+ico('external')+'</a><a class="linkrow" href="#galleri">'+ico('globe')+' Bildgalleri</a></div></section><section class="panel install-panel"><h2>Installera appen</h2><p>Lägg Sounders på din hemskärm så att du snabbt hittar spelplanen.</p><button class="primary" data-install>'+ico('download')+' Installera app</button></section></div>'+footer()}
+function more(){return '<div class="page-head"><h1>Mer om Sounders</h1><p>Håll kontakten och upptäck bandets musik och historia.</p></div><div class="moregrid"><section class="panel"><h2>Kontakt och bokning</h2><p>För frågor om bandet eller bokning av en spelning.</p><div class="linklist"><a class="linkrow" href="mailto:info@sounders.se">'+ico('mail')+' info@sounders.se</a><a class="linkrow" href="tel:+46709574770">'+ico('phone')+' 070-957 47 70</a><a class="linkrow" href="https://www.sounders.se/kontakt/" target="_blank" rel="noopener">Alla bokningskontakter'+ico('external')+'</a></div></section><section class="panel"><h2>Följ bandet</h2><div class="linklist"><a class="linkrow" href="https://www.sounders.se/" target="_blank" rel="noopener">'+ico('globe')+' Officiell hemsida'+ico('external')+'</a><a class="linkrow" href="https://www.sounders.se/diskografi/" target="_blank" rel="noopener">'+ico('music')+' Diskografi'+ico('external')+'</a><a class="linkrow" href="'+SOURCES.official+'" target="_blank" rel="noopener">'+ico('calendar')+' Officiell spelplan'+ico('external')+'</a><a class="linkrow" href="#galleri">'+ico('globe')+' Bildgalleri</a></div></section><section class="panel install-panel"><h2>Installera appen</h2><p>Lägg Sounders på din hemskärm så att du snabbt hittar spelplanen.</p><button class="primary" data-install>'+ico('download')+' Installera app</button></section><section class="panel"><h2>Appnotiser</h2><p>Få ett meddelande när Sounders skickar ny information.</p><button class="primary" data-notifications>'+ico('bell')+' Aktivera notiser</button></section></div>'+footer()}
 function render(){removeScheduleMap();if(downloadOnly())return;const allowed=['hem','spelplan','bandet','historia','galleri','mer','installera'];let hash=location.hash.slice(1);tab=allowed.includes(hash)?hash:'hem';if(tab==='installera')tab='hem';closeMenu();document.querySelectorAll('[data-tab]').forEach(a=>{const on=a.dataset.tab===tab;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});app.innerHTML=({hem:home,spelplan:schedule,bandet:band,historia:history,galleri:gallery,mer:more}[tab]||home)();if(tab==='spelplan'){renderResults();document.querySelector('#search').addEventListener('input',e=>{query=e.target.value;renderResults()});document.querySelector('#year').addEventListener('change',e=>{year=e.target.value;renderResults()})}if(hash==='installera')showInstall();if(isInstalled())document.querySelector('.header .install').hidden=true}
 function modal(html){dialogContent.innerHTML='<div class="modal-inner"><button class="modal-close" data-close aria-label="Stäng">'+ico('close')+'</button>'+html+'</div>';if(!dialog.open)dialog.showModal()}
 function showEvent(e){const name=sourceNames[e.source],maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.venue+' '+e.town),pre=e.note==='Preliminärt';modal('<div class="kicker">Sounders · Spelning</div><h2>'+e.venue+'</h2><p>'+e.town+'</p>'+(e.note?'<p class="eventnote">'+e.note+'</p>':'')+'<div class="details-meta"><div class="meta">'+ico('calendar')+fmt(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div><div class="meta">'+ico('clock')+(e.time||'Tid ej angiven')+'</div><div class="meta">'+ico('pin')+e.town+'</div></div><p class="sourceflag">'+(pre?'Preliminär spelning. ':'')+'Kontrollera alltid aktuell tid och biljetter hos arrangören. Källa: <a class="link" href="'+SOURCES[e.source]+'" target="_blank" rel="noopener">'+name+'</a>.</p><button class="primary" data-ics="'+e.id+'">'+ico('calendar')+' Lägg till i kalender</button><a class="secondary" href="'+maps+'" target="_blank" rel="noopener">'+ico('pin')+' Hitta spelstället</a>')}
@@ -50,7 +50,6 @@ function installationComplete(){
 async function reportInstallation(){
   let id;
   try{
-    if(localStorage.getItem('sounders-installation-reported')==='true') return;
     id=localStorage.getItem('sounders-installation-id');
     if(!id){
       id=crypto.randomUUID();
@@ -83,6 +82,47 @@ async function install(){
     if(choice.outcome==='accepted') installationComplete();
   }catch{showInstall()}
 }
+function base64UrlToUint8Array(value){
+  const padding='='.repeat((4-value.length%4)%4);
+  const base=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));
+  const bytes=new Uint8Array(base.length);
+  for(let i=0;i<base.length;i++)bytes[i]=base.charCodeAt(i);
+  return bytes;
+}
+async function enableNotifications(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    toast('Pushnotiser stöds inte i denna webbläsare');
+    return;
+  }
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted'){
+    toast('Aviseringar nekades');
+    return;
+  }
+  try{
+    const keyResponse=await fetch('./api/push',{cache:'no-store'});
+    if(!keyResponse.ok)throw new Error((await keyResponse.json()).error||'Kunde inte hämta notiskonfiguration.');
+    const {publicKey}=await keyResponse.json();
+    const registration=await navigator.serviceWorker.ready;
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:base64UrlToUint8Array(publicKey),
+      });
+    }
+    const response=await fetch('./api/push',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'subscribe',subscription:subscription.toJSON()}),
+    });
+    if(!response.ok)throw new Error('Kunde inte registrera appen för notiser.');
+    toast('Appnotiser är aktiverade');
+  }catch(error){
+    console.error('Could not enable notifications:',error);
+    toast(error.message||'Appnotiser kunde inte aktiveras');
+  }
+}
 function showInstall(){
   if(isInstalled()) return;
   let steps;
@@ -97,7 +137,7 @@ function showInstall(){
     (installPrompt?'<button class="primary" data-prompt>Ladda ner app</button>':'<ol>'+steps+'</ol>')+'</div>');
 }
 function exportICS(e){const esc=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const date=e.date.replaceAll('-',''),time=e.time.split('–');const plus=new Date(dateObj(e.date).getTime()+86400000).toISOString().slice(0,10).replaceAll('-','');let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Sounders fanapp//Spelplan//SV','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:sounders-'+date+'-'+e.id+'@sounders-app','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d{3}/g,''),'SUMMARY:'+esc('Sounders – '+e.venue),'LOCATION:'+esc(e.venue+', '+e.town),'DESCRIPTION:'+esc((e.note?e.note+'\n':'')+'Kontrollera spelningen hos arrangören. Källa: '+SOURCES[e.source])];if(time.length===2){let endDate=time[1]=== '00:00'||time[1]<time[0]?plus:date;lines.push('DTSTART:'+date+'T'+time[0].replace(':','')+'00','DTEND:'+endDate+'T'+time[1].replace(':','')+'00')}else{lines.push('DTSTART;VALUE=DATE:'+date,'DTEND;VALUE=DATE:'+plus)}if(e.note==='Preliminärt')lines.push('STATUS:TENTATIVE');lines.push('END:VEVENT','END:VCALENDAR');let url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='Sounders-'+e.date+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Kalenderfilen har skapats')}
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if('close' in d){dialog.close();return}if('install' in d||'prompt' in d){install();return}if('event' in d){const e=EVENTS.find(e=>e.id===d.event);if(e)showEvent(e);return}if('member' in d){showMember(Number(d.member));return}if('gallery' in d){openGalleryImage(Number(d.gallery));return}if('mode' in d){mode=d.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('active',el.dataset.mode===mode));renderResults();return}if('ics' in d){exportICS(EVENTS.find(e=>e.id===d.ics));return}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if('close' in d){dialog.close();return}if('install' in d||'prompt' in d){install();return}if('notifications' in d){enableNotifications();return}if('event' in d){const e=EVENTS.find(e=>e.id===d.event);if(e)showEvent(e);return}if('member' in d){showMember(Number(d.member));return}if('gallery' in d){openGalleryImage(Number(d.gallery));return}if('mode' in d){mode=d.mode;document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('active',el.dataset.mode===mode));renderResults();return}if('ics' in d){exportICS(EVENTS.find(e=>e.id===d.ics));return}});
 function openMenu(){document.body.classList.add('menu-open');const button=document.querySelector('[data-menu]');if(button)button.setAttribute('aria-expanded','true')}
 function closeMenu(){document.body.classList.remove('menu-open');const button=document.querySelector('[data-menu]');if(button)button.setAttribute('aria-expanded','false')}
 document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>document.body.classList.contains('menu-open')?closeMenu():openMenu()));
@@ -108,6 +148,7 @@ window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();render()
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(dialog.open&&document.querySelector('#install-options'))showInstall()});
 window.addEventListener('appinstalled',installationComplete);
+window.addEventListener('pageshow',()=>{if(isInstalled())reportInstallation()});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 render();
 if(isInstalled()) reportInstallation();

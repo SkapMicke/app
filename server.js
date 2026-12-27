@@ -6,6 +6,7 @@ const root = __dirname;
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const installsFile = process.env.SOUNDERS_INSTALLS_FILE || path.join(os.homedir(), '.sounders-app', 'installations.json');
+const pushSubscriptionsFile=process.env.SOUNDERS_PUSH_FILE||path.join(os.homedir(),'.sounders-app','push-subscriptions.json');
 let installWriteQueue = Promise.resolve();
 let galleryCache=null;
 let galleryCacheTime=0;
@@ -31,6 +32,23 @@ async function readInstallations() {
     if(err.code==='ENOENT') return [];
     throw err;
   }
+}
+
+async function readPushSubscriptions(){
+  try{
+    const subscriptions=JSON.parse(await fs.readFile(pushSubscriptionsFile,'utf8'));
+    return Array.isArray(subscriptions)?subscriptions:[];
+  }catch(error){
+    if(error.code==='ENOENT')return[];
+    throw error;
+  }
+}
+
+async function writePushSubscriptions(subscriptions){
+  await fs.mkdir(path.dirname(pushSubscriptionsFile),{recursive:true});
+  const temporary=pushSubscriptionsFile+'.tmp-'+process.pid;
+  await fs.writeFile(temporary,JSON.stringify(subscriptions),'utf8');
+  await fs.rename(temporary,pushSubscriptionsFile);
 }
 
 function addInstallation(id) {
@@ -123,6 +141,59 @@ async function handleHistoryApi(res) {
   }
 }
 
+async function handlePushApi(req,res){
+  const webPush=require('web-push');
+  try{
+    const publicKey=process.env.VAPID_PUBLIC_KEY;
+    const privateKey=process.env.VAPID_PRIVATE_KEY;
+    if(!publicKey||!privateKey)return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
+    webPush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:info@sounders.se',publicKey,privateKey);
+    if(req.method==='GET')return sendJson(res,200,{publicKey});
+    if(req.method==='POST'){
+      const body=await readJsonBody(req);
+    if(body?.action==='subscribe'){
+      if(!body.subscription?.endpoint||!body.subscription?.keys)return sendJson(res,400,{error:'Ogiltig push-prenumeration.'});
+      const subscriptions=await readPushSubscriptions();
+      const endpoint=body.subscription.endpoint;
+      const updated=subscriptions.filter(item=>item.endpoint!==endpoint);
+      updated.push(body.subscription);
+      await writePushSubscriptions(updated);
+      return sendJson(res,204);
+    }
+    if(body?.action==='notify'){
+      const secret=process.env.NOTIFY_API_SECRET;
+      const authorization=req.headers.authorization||'';
+      if(!secret||authorization!==`Bearer ${secret}`)return sendJson(res,401,{error:'Fel notifieringsnyckel.'});
+      const title=typeof body.title==='string'?body.title.trim():'';
+      const text=typeof body.body==='string'?body.body.trim():'';
+      if(!title||!text)return sendJson(res,400,{error:'Titel och meddelande krävs.'});
+      const subscriptions=await readPushSubscriptions();
+      const payload=JSON.stringify({title,body:text,url:body.url||'https://www.soundersapp.se/'});
+      let sent=0;
+      let removed=0;
+      const active=[];
+      for(const subscription of subscriptions){
+        try{
+          await webPush.sendNotification(subscription,payload);
+          sent++;
+          active.push(subscription);
+        }catch(error){
+          if(error.statusCode===410||error.statusCode===404)removed++;
+          else active.push(subscription);
+        }
+      }
+      await writePushSubscriptions(active);
+      return sendJson(res,200,{sent,removed});
+    }
+    }
+    res.setHeader('Allow','GET, POST');
+    return sendJson(res,405,{error:'Metoden stöds inte.'});
+  }catch(error){
+    console.error('Push API error:',error);
+    return sendJson(res,500,{error:error.message||'Pushnotiser kunde inte behandlas.'});
+  }
+}
+
 async function handleInstallApi(req,res) {
   if(req.method==='GET') {
     try {
@@ -156,6 +227,7 @@ const server=http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,'http://localhost');
     if(url.pathname==='/api/installs') {await handleInstallApi(req,res);return;}
+    if(url.pathname==='/api/push') {await handlePushApi(req,res);return;}
     if(url.pathname==='/api/gallery') {if(req.method==='GET'){await handleGalleryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
     if(url.pathname==='/api/history') {if(req.method==='GET'){await handleHistoryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
     if (!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return;}

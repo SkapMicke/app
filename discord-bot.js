@@ -14,6 +14,17 @@ if(!token||!clientId) {
 }
 
 async function readInstallCount() {
+  const apiUrl=process.env.SOUNDERS_API_URL||
+    (process.env.SOUNDERS_SITE_URL?process.env.SOUNDERS_SITE_URL.replace(/\/+$/,'')+'/api/installs':'http://localhost:8080/api/installs');
+  try {
+    const response=await fetch(apiUrl,{headers:{Accept:'application/json'},cache:'no-store'});
+    if(!response.ok) throw new Error('Installation API returned '+response.status+'.');
+    const body=await response.json();
+    if(!Number.isSafeInteger(body.count)||body.count<0) throw new Error('Installation API returned an invalid count.');
+    return body.count;
+  } catch(apiError) {
+    console.error('Could not read installation API, trying local file:',apiError.message);
+  }
   try {
     const ids=JSON.parse(await fs.readFile(installsFile,'utf8'));
     return Array.isArray(ids)?ids.length:0;
@@ -26,13 +37,24 @@ async function readInstallCount() {
 const command=new SlashCommandBuilder()
   .setName('nedladdningar')
   .setDescription('Visar hur många gånger Sounders-appen har installerats');
+const notifyCommand=new SlashCommandBuilder()
+  .setName('appnotis')
+  .setDescription('Skicka en appnotis till alla användare som aktiverat notiser')
+  .addStringOption(option=>option
+    .setName('meddelande')
+    .setDescription('Texten som ska visas i appnotisen')
+    .setRequired(true))
+  .addStringOption(option=>option
+    .setName('titel')
+    .setDescription('Rubriken i appnotisen')
+    .setRequired(false));
 
 async function registerCommands() {
   const rest=new REST({version:'10'}).setToken(token);
   if(guildId) {
-    await rest.put(Routes.applicationGuildCommands(clientId,guildId),{body:[command.toJSON()]});
+    await rest.put(Routes.applicationGuildCommands(clientId,guildId),{body:[command.toJSON(),notifyCommand.toJSON()]});
   } else {
-    await rest.put(Routes.applicationCommands(clientId),{body:[command.toJSON()]});
+    await rest.put(Routes.applicationCommands(clientId),{body:[command.toJSON(),notifyCommand.toJSON()]});
   }
 }
 
@@ -48,6 +70,30 @@ client.on('interactionCreate',async interaction=>{
     } catch(err) {
       console.error('Could not read installation count:',err);
       await interaction.editReply('Kunde inte läsa installationsräknaren just nu.');
+    }
+  }
+  if(interaction.commandName==='appnotis'){
+    await interaction.deferReply();
+    const title=interaction.options.getString('titel')||'Sounders';
+    const body=interaction.options.getString('meddelande');
+    const notifyUrl=(process.env.NOTIFY_API_URL||'https://www.soundersapp.se/api/push');
+    const secret=process.env.NOTIFY_API_SECRET;
+    if(!secret){
+      await interaction.editReply('Meddelandet kunde inte skickas: `NOTIFY_API_SECRET` saknas i botens miljö.');
+      return;
+    }
+    try{
+      const response=await fetch(notifyUrl,{
+        method:'POST',
+        headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},
+        body:JSON.stringify({action:'notify',title,body,url:'https://www.soundersapp.se/'}),
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||'Notifieringstjänsten svarade med '+response.status+'.');
+      await interaction.editReply('Appnotisen skickades till **'+result.sent+'** prenumeranter.'+(result.removed?' '+result.removed+' ogiltiga prenumerationer togs bort.':''));
+    }catch(error){
+      console.error('Could not send app notification:',error);
+      await interaction.editReply('Kunde inte skicka appnotisen: '+error.message);
     }
   }
 });

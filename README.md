@@ -62,7 +62,35 @@ npm run discord
 
 Använd kommandot `/nedladdningar` i Discord. `DISCORD_GUILD_ID` är valfritt för snabb registrering i en server; utan den registreras kommandot globalt.
 
+Om appen är publicerad på en annan adress eller på Vercel, ange URL:en till appens räknar-API när du startar boten:
+
+```powershell
+$env:SOUNDERS_API_URL="https://din-app.se/api/installs"
+npm run discord
+```
+
+Boten försöker först läsa `SOUNDERS_API_URL` eller `SOUNDERS_SITE_URL/api/installs`. Om den inte når API:t läser den den lokala installationsfilen som reserv.
+
 På Vercel kan räknaren använda `REDIS_URL` eller både `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg in `DISCORD_WEBHOOK_URL` som en separat hemlig miljövariabel för automatiska meddelanden.
+
+## Appnotiser
+
+Appanvändare aktiverar notiser via **Mer → Appnotiser**. På servern behövs följande hemliga miljövariabler:
+
+- `VAPID_PUBLIC_KEY`
+- `VAPID_PRIVATE_KEY`
+- `NOTIFY_API_SECRET`
+- `REDIS_URL` eller `KV_REST_API_URL` och `KV_REST_API_TOKEN` för lagring av prenumerationer
+
+Starta Discord-boten med samma `NOTIFY_API_SECRET` och publicerade appnotis-API:
+
+```powershell
+$env:NOTIFY_API_URL="https://www.soundersapp.se/api/push"
+$env:NOTIFY_API_SECRET="hemlig-notifieringsnyckel"
+npm run discord
+```
+
+Använd `/appnotis` i Discord. Den har två fält: `meddelande` och valfri `titel`.
 
 ## Källor och bilder
 
