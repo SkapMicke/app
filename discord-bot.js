@@ -89,7 +89,7 @@ client.on('interactionCreate',async interaction=>{
       return;
     }
     const title=interaction.options.getString('titel')||'Sounders';
-    const body=interaction.options.getString('meddelande');
+    const notificationText=interaction.options.getString('meddelande');
     const notifyUrl=(process.env.NOTIFY_API_URL||'https://www.soundersapp.se/api/push');
     const secret=process.env.NOTIFY_API_SECRET;
     if(!secret){
@@ -100,7 +100,7 @@ client.on('interactionCreate',async interaction=>{
       const response=await fetch(notifyUrl,{
         method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},
-        body:JSON.stringify({action:'notify',title,body,url:'https://www.soundersapp.se/'}),
+        body:JSON.stringify({action:'notify',title,body:notificationText,url:'https://www.soundersapp.se/'}),
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||'Notifieringstjänsten svarade med '+response.status+'.');

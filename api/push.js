@@ -58,15 +58,16 @@ async function configurePush(){
 module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   try{
-    let publicKey=process.env.VAPID_PUBLIC_KEY;
-    if(req.method==='POST'&&body?.action==='notify'){
-      const configured=await configurePush();
-      publicKey=configured.publicKey;
-      var webPush=configured.webPush;
-    }
     let body=req.body;
     if(typeof body==='string'){
       try{body=JSON.parse(body)}catch{return respond(res,400,{error:'Ogiltig JSON.'})}
+    }
+    let publicKey=process.env.VAPID_PUBLIC_KEY;
+    let webPush;
+    if(req.method==='POST'&&(body?.action==='notify'||body?.action==='subscribe')){
+      const configured=await configurePush();
+      publicKey=configured.publicKey;
+      webPush=configured.webPush;
     }
     if(req.method==='GET') return respond(res,200,{publicKey});
     if(req.method==='POST'&&body?.action==='subscribe'){
