@@ -27,8 +27,8 @@ function gallery(){const shell='<div class="page-head"><h1>Bildgalleri</h1><p>Fo
 async function loadGallery(){const grid=document.querySelector('#gallery-grid');if(!grid)return;try{const response=await fetch('./api/gallery',{cache:'no-store'});if(!response.ok)throw new Error('Kunde inte hämta galleriet.');const body=await response.json();galleryImages=body.images||[];if(!galleryImages.length)throw new Error('Inga bilder hittades.');grid.innerHTML=galleryImages.map((src,i)=>'<button class="gallery-item" data-gallery="'+i+'" aria-label="Visa bild '+(i+1)+'"><img src="'+escapeHtml(src)+'" loading="lazy" alt="Bild från Sounders officiella galleri"></button>').join('')}catch(error){grid.innerHTML='<div class="empty"><h3>Galleriet kunde inte laddas</h3><p>'+escapeHtml(error.message)+'</p><a class="primary" href="https://www.sounders.se/galleri/" target="_blank" rel="noopener">Öppna officiellt galleri</a></div>'}}
 let galleryImages=[];
 async function openGalleryImage(index){if(!galleryImages.length){const response=await fetch('./api/gallery',{cache:'no-store'});const body=await response.json();galleryImages=body.images||[]}const src=galleryImages[index];if(src)modal('<div class="kicker">Sounders · Bildgalleri</div><img class="gallery-modal-image" src="'+escapeHtml(src)+'" alt="Bild från Sounders officiella galleri"><a class="primary" href="https://www.sounders.se/galleri/" target="_blank" rel="noopener">Se originalgalleriet</a>')}
-function more(){return '<div class="page-head"><h1>Mer om Sounders</h1><p>Håll kontakten och upptäck bandets musik och historia.</p></div><div class="moregrid"><section class="panel"><h2>Kontakt och bokning</h2><p>För frågor om bandet eller bokning av en spelning.</p><div class="linklist"><a class="linkrow" href="mailto:info@sounders.se">'+ico('mail')+' info@sounders.se</a><a class="linkrow" href="tel:+46709574770">'+ico('phone')+' 070-957 47 70</a><a class="linkrow" href="https://www.sounders.se/kontakt/" target="_blank" rel="noopener">Alla bokningskontakter'+ico('external')+'</a></div></section><section class="panel"><h2>Följ bandet</h2><div class="linklist"><a class="linkrow" href="https://www.sounders.se/" target="_blank" rel="noopener">'+ico('globe')+' Officiell hemsida'+ico('external')+'</a><a class="linkrow" href="https://www.sounders.se/diskografi/" target="_blank" rel="noopener">'+ico('music')+' Diskografi'+ico('external')+'</a><a class="linkrow" href="'+SOURCES.official+'" target="_blank" rel="noopener">'+ico('calendar')+' Officiell spelplan'+ico('external')+'</a><a class="linkrow" href="#galleri">'+ico('globe')+' Bildgalleri</a></div></section><section class="panel install-panel"><h2>Installera appen</h2><p>Lägg Sounders på din hemskärm så att du snabbt hittar spelplanen.</p><button class="primary" data-install>'+ico('download')+' Installera app</button></section><section class="panel"><h2>Appnotiser</h2><p>Få ett meddelande när Sounders skickar ny information.</p><button class="primary" data-notifications>'+ico('bell')+' Aktivera notiser</button></section></div>'+footer()}
-function render(){removeScheduleMap();if(downloadOnly())return;const allowed=['hem','spelplan','bandet','historia','galleri','mer','installera'];let hash=location.hash.slice(1);tab=allowed.includes(hash)?hash:'hem';if(tab==='installera')tab='hem';closeMenu();document.querySelectorAll('[data-tab]').forEach(a=>{const on=a.dataset.tab===tab;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});app.innerHTML=({hem:home,spelplan:schedule,bandet:band,historia:history,galleri:gallery,mer:more}[tab]||home)();if(tab==='spelplan'){renderResults();document.querySelector('#search').addEventListener('input',e=>{query=e.target.value;renderResults()});document.querySelector('#year').addEventListener('change',e=>{year=e.target.value;renderResults()})}if(tab==='mer'&&'Notification' in window){const button=document.querySelector('[data-notifications]');if(button){if(Notification.permission==='granted')button.innerHTML=ico('bell')+' Notiser aktiverade';if(Notification.permission==='denied')button.innerHTML=ico('bell')+' Tillåt i inställningar'}}if(hash==='installera')showInstall();if(isInstalled())document.querySelector('.header .install').hidden=true}
+function more(){return '<div class="page-head"><h1>Mer om Sounders</h1><p>Håll kontakten och upptäck bandets musik och historia.</p></div><div class="moregrid"><section class="panel"><h2>Kontakt och bokning</h2><p>För frågor om bandet eller bokning av en spelning.</p><div class="linklist"><a class="linkrow" href="mailto:info@sounders.se">'+ico('mail')+' info@sounders.se</a><a class="linkrow" href="tel:+46709574770">'+ico('phone')+' 070-957 47 70</a><a class="linkrow" href="https://www.sounders.se/kontakt/" target="_blank" rel="noopener">Alla bokningskontakter'+ico('external')+'</a></div></section><section class="panel"><h2>Följ bandet</h2><div class="linklist"><a class="linkrow" href="https://www.sounders.se/" target="_blank" rel="noopener">'+ico('globe')+' Officiell hemsida'+ico('external')+'</a><a class="linkrow" href="https://www.sounders.se/diskografi/" target="_blank" rel="noopener">'+ico('music')+' Diskografi'+ico('external')+'</a><a class="linkrow" href="'+SOURCES.official+'" target="_blank" rel="noopener">'+ico('calendar')+' Officiell spelplan'+ico('external')+'</a><a class="linkrow" href="#galleri">'+ico('globe')+' Bildgalleri</a></div></section><section class="panel install-panel"><h2>Installera appen</h2><p>Lägg Sounders på din hemskärm så att du snabbt hittar spelplanen.</p><button class="primary" data-install>'+ico('download')+' Installera app</button></section><section class="panel"><h2>Appnotiser</h2><p data-notification-status>Appnotiser aktiveras automatiskt.</p></section></div>'+footer()}
+function render(){removeScheduleMap();if(downloadOnly())return;const allowed=['hem','spelplan','bandet','historia','galleri','mer','installera'];let hash=location.hash.slice(1);tab=allowed.includes(hash)?hash:'hem';if(tab==='installera')tab='hem';closeMenu();document.querySelectorAll('[data-tab]').forEach(a=>{const on=a.dataset.tab===tab;a.classList.toggle('active',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});app.innerHTML=({hem:home,spelplan:schedule,bandet:band,historia:history,galleri:gallery,mer:more}[tab]||home)();if(tab==='spelplan'){renderResults();document.querySelector('#search').addEventListener('input',e=>{query=e.target.value;renderResults()});document.querySelector('#year').addEventListener('change',e=>{year=e.target.value;renderResults()})}if(tab==='mer')updateNotificationStatus();if(hash==='installera')showInstall();if(isInstalled())document.querySelector('.header .install').hidden=true}
 function modal(html){dialogContent.innerHTML='<div class="modal-inner"><button class="modal-close" data-close aria-label="Stäng">'+ico('close')+'</button>'+html+'</div>';if(!dialog.open)dialog.showModal()}
 function showEvent(e){const name=sourceNames[e.source],maps='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.venue+' '+e.town),pre=e.note==='Preliminärt';modal('<div class="kicker">Sounders · Spelning</div><h2>'+e.venue+'</h2><p>'+e.town+'</p>'+(e.note?'<p class="eventnote">'+e.note+'</p>':'')+'<div class="details-meta"><div class="meta">'+ico('calendar')+fmt(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</div><div class="meta">'+ico('clock')+(e.time||'Tid ej angiven')+'</div><div class="meta">'+ico('pin')+e.town+'</div></div><p class="sourceflag">'+(pre?'Preliminär spelning. ':'')+'Kontrollera alltid aktuell tid och biljetter hos arrangören. Källa: <a class="link" href="'+SOURCES[e.source]+'" target="_blank" rel="noopener">'+name+'</a>.</p><button class="primary" data-ics="'+e.id+'">'+ico('calendar')+' Lägg till i kalender</button><a class="secondary" href="'+maps+'" target="_blank" rel="noopener">'+ico('pin')+' Hitta spelstället</a>')}
 function showMember(i){
@@ -43,6 +43,7 @@ function installationComplete(){
   if(dialog.open) dialog.close();
   document.body.classList.add('installed');
   reportInstallation();
+  enableNotifications();
   if(downloadOnly()){
     document.querySelector('.header-inner').innerHTML='<p role="status">Öppna Sounders från startskärmen eller applistan.</p>';
   }
@@ -91,14 +92,12 @@ function base64UrlToUint8Array(value){
 }
 async function enableNotifications(){
   if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-    toast('Pushnotiser stöds inte i denna webbläsare');
+    updateNotificationStatus();
     return;
   }
   let permission=Notification.permission;
   if(permission==='denied'){
-    const button=document.querySelector('[data-notifications]');
-    if(button)button.innerHTML=ico('bell')+' Tillåt i inställningar';
-    toast('Aviseringar är blockerade – ändra tillåtelsen i webbläsarens inställningar');
+    updateNotificationStatus();
     return;
   }
   if(permission!=='granted'){
@@ -106,12 +105,11 @@ async function enableNotifications(){
       permission=await Notification.requestPermission();
     }catch(error){
       console.error('Could not request notification permission:',error);
-      toast('Aviseringar kunde inte öppnas');
       return;
     }
   }
   if(permission!=='granted'){
-    toast(permission==='denied'?'Aviseringar är blockerade – ändra tillåtelsen i webbläsarens inställningar':'Aktivering avbröts');
+    updateNotificationStatus();
     return;
   }
   try{
@@ -132,12 +130,32 @@ async function enableNotifications(){
       body:JSON.stringify({action:'subscribe',subscription:subscription.toJSON()}),
     });
     if(!response.ok)throw new Error('Kunde inte registrera appen för notiser.');
-    toast('Appnotiser är aktiverade');
-    const button=document.querySelector('[data-notifications]');
-    if(button)button.innerHTML=ico('bell')+' Notiser aktiverade';
+    updateNotificationStatus();
   }catch(error){
     console.error('Could not enable notifications:',error);
-    toast(error.message||'Appnotiser kunde inte aktiveras');
+    updateNotificationStatus();
+  }
+}
+function updateNotificationStatus(){
+  const status=document.querySelector('[data-notification-status]');
+  const button=document.querySelector('[data-notifications]');
+  if(!status&&!button)return;
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){
+    const text='Pushnotiser stöds inte i denna webbläsare';
+    if(status)status.textContent=text;
+    if(button){button.hidden=false;button.innerHTML=ico('bell')+' '+text}
+  }else if(Notification.permission==='granted'){
+    const text='Appnotiser är aktiverade';
+    if(status)status.textContent=text;
+    if(button){button.hidden=true}
+  }else if(Notification.permission==='denied'){
+    const text='Aviseringar är blockerade i webbläsarens inställningar';
+    if(status)status.textContent=text;
+    if(button){button.hidden=false;button.innerHTML=ico('bell')+' Tillåt i inställningar'}
+  }else{
+    const text='Appnotiser aktiveras automatiskt';
+    if(status)status.textContent=text;
+    if(button){button.hidden=true}
   }
 }
 function showInstall(){
@@ -165,7 +183,10 @@ window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();render()
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(dialog.open&&document.querySelector('#install-options'))showInstall()});
 window.addEventListener('appinstalled',installationComplete);
-window.addEventListener('pageshow',()=>{if(isInstalled())reportInstallation()});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+window.addEventListener('pageshow',()=>{if(isInstalled()){reportInstallation();enableNotifications()}});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});if(isInstalled())enableNotifications()} )}
 render();
-if(isInstalled()) reportInstallation();
+if(isInstalled()){
+  reportInstallation();
+  enableNotifications();
+}
