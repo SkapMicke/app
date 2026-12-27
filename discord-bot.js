@@ -103,6 +103,12 @@ client.on('interactionCreate',async interaction=>{
         body:JSON.stringify({action:'notify',title,body:notificationText,url:'https://www.soundersapp.se/'}),
       });
       const result=await response.json().catch(()=>({}));
+      if(response.status===401){
+        throw new Error('NOTIFY_API_SECRET i botens .env matchar inte värdet i Vercel-projektet som publicerar www.soundersapp.se. Synka värdena och starta om boten.');
+      }
+      if(response.status===503&&result.error?.includes('NOTIFY_API_SECRET')){
+        throw new Error('NOTIFY_API_SECRET saknas i Vercel-projektet som publicerar www.soundersapp.se.');
+      }
       if(!response.ok)throw new Error(result.error||'Notifieringstjänsten svarade med '+response.status+'.');
       if(!Number.isSafeInteger(result.sent)||!Number.isSafeInteger(result.total)||!Number.isSafeInteger(result.failed)){
         throw new Error('Notifieringstjänsten returnerade inget giltigt prenumerationsresultat. Kontrollera att appen är uppdaterad.');
