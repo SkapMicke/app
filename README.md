@@ -44,13 +44,6 @@ Den lokala kopian är inte automatiskt kopplad till den tidigare publicerade web
 
 Den lokala servern sparar bekräftade installations-id:n i `%USERPROFILE%\.sounders-app\installations.json`.
 
-För ett Discord-meddelande vid varje ny installation, skapa en webhook i önskad kanal och starta servern med:
-
-```powershell
-$env:DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
-npm start
-```
-
 För en Discord-slashbot:
 
 ```powershell
@@ -71,30 +64,21 @@ npm run discord
 
 Boten försöker först läsa `SOUNDERS_API_URL` eller `SOUNDERS_SITE_URL/api/installs`. Om den inte når API:t läser den den lokala installationsfilen som reserv.
 
-På Vercel kan räknaren använda `REDIS_URL` eller både `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Lägg in `DISCORD_WEBHOOK_URL` som en separat hemlig miljövariabel för automatiska meddelanden.
+På Vercel kan räknaren använda `REDIS_URL` eller både `KV_REST_API_URL` och `KV_REST_API_TOKEN`.
 
-## Appnotiser
+## Appmeddelanden
 
-Appanvändare aktiverar notiser via **Mer → Appnotiser → Aktivera appnotiser**. Webbläsaren kräver ett uttryckligt godkännande; det går inte att prenumerera tyst automatiskt. Om notiser tidigare blockerats måste användaren först tillåta dem i telefonens webbplatsinställningar. På iPhone/iPad behöver appen vara tillagd på hemskärmen.
+Använd `/meddelande` i Discord för att publicera en ruta i appen. Fyll i `text` och eventuellt `rubrik`. Varje enhet visar meddelandet en gång nästa gång appen öppnas. Ett nytt meddelande ersätter det föregående.
 
-På samma driftsmiljö som `www.soundersapp.se` behövs följande miljövariabler:
+På samma Vercel-projekt som publicerar `www.soundersapp.se` behövs `NOTIFY_API_SECRET` och antingen `REDIS_URL` eller både `KV_REST_API_URL` och `KV_REST_API_TOKEN`. Den befintliga hemligheten används bara för att skydda publiceringen av appmeddelanden.
 
-- `VAPID_PUBLIC_KEY`
-- `VAPID_PRIVATE_KEY`
-- `NOTIFY_API_SECRET`
-- `REDIS_URL` eller `KV_REST_API_URL` och `KV_REST_API_TOKEN` för lagring av prenumerationer
-
-Använd samma VAPID-nycklar och prenumerationslager för både registrering och utskick. Ändras VAPID-nycklarna behöver användarnas enheter prenumerera på nytt.
-
-Starta Discord-boten med samma `NOTIFY_API_SECRET` och publicerade appnotis-API:
+Starta Discord-boten med samma `NOTIFY_API_SECRET`:
 
 ```powershell
-$env:NOTIFY_API_URL="https://www.soundersapp.se/api/push"
-$env:NOTIFY_API_SECRET="hemlig-notifieringsnyckel"
+$env:MESSAGE_API_URL="https://www.soundersapp.se/api/message"
+$env:NOTIFY_API_SECRET="din-hemliga-nyckel"
 npm run discord
 ```
-
-Använd `/appnotis` i Discord. Den har två fält: `meddelande` och valfri `titel`.
 
 ## Källor och bilder
 

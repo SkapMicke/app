@@ -1,5 +1,5 @@
 const http = require('node:http');
-const {timingSafeEqual}=require('node:crypto');
+const {randomUUID,timingSafeEqual}=require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -7,7 +7,7 @@ const root = __dirname;
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || '0.0.0.0';
 const installsFile = process.env.SOUNDERS_INSTALLS_FILE || path.join(os.homedir(), '.sounders-app', 'installations.json');
-const pushSubscriptionsFile=process.env.SOUNDERS_PUSH_FILE||path.join(os.homedir(),'.sounders-app','push-subscriptions.json');
+const announcementFile=process.env.SOUNDERS_MESSAGE_FILE||path.join(os.homedir(),'.sounders-app','announcement.json');
 let installWriteQueue = Promise.resolve();
 let galleryCache=null;
 let galleryCacheTime=0;
@@ -23,7 +23,7 @@ function sendJson(res,status,body) {
   res.end(body===undefined?'':JSON.stringify(body));
 }
 
-function hasValidNotifySecret(req,secret){
+function hasValidMessageSecret(req,secret){
   const authorization=req.headers.authorization;
   if(typeof authorization!=='string'||!authorization.startsWith('Bearer '))return false;
   const provided=Buffer.from(authorization.slice(7));
@@ -43,21 +43,24 @@ async function readInstallations() {
   }
 }
 
-async function readPushSubscriptions(){
+async function readAnnouncement(){
   try{
-    const subscriptions=JSON.parse(await fs.readFile(pushSubscriptionsFile,'utf8'));
-    return Array.isArray(subscriptions)?subscriptions:[];
+    const announcement=JSON.parse(await fs.readFile(announcementFile,'utf8'));
+    if(typeof announcement.id!=='string'||typeof announcement.title!=='string'||typeof announcement.message!=='string'){
+      throw new Error('Stored app message is invalid.');
+    }
+    return announcement;
   }catch(error){
-    if(error.code==='ENOENT')return[];
+    if(error.code==='ENOENT')return null;
     throw error;
   }
 }
 
-async function writePushSubscriptions(subscriptions){
-  await fs.mkdir(path.dirname(pushSubscriptionsFile),{recursive:true});
-  const temporary=pushSubscriptionsFile+'.tmp-'+process.pid;
-  await fs.writeFile(temporary,JSON.stringify(subscriptions),'utf8');
-  await fs.rename(temporary,pushSubscriptionsFile);
+async function writeAnnouncement(announcement){
+  await fs.mkdir(path.dirname(announcementFile),{recursive:true});
+  const temporary=announcementFile+'.tmp-'+process.pid;
+  await fs.writeFile(temporary,JSON.stringify(announcement),'utf8');
+  await fs.rename(temporary,announcementFile);
 }
 
 function addInstallation(id) {
@@ -75,34 +78,16 @@ function addInstallation(id) {
   return operation;
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req,maxLength=1024) {
   let body='';
   for await (const chunk of req) {
     body+=chunk;
-    if(body.length>1024) throw Object.assign(new Error('Request body is too large.'),{statusCode:413});
+    if(body.length>maxLength) throw Object.assign(new Error('Request body is too large.'),{statusCode:413});
   }
   try {
     return JSON.parse(body);
   } catch {
     throw Object.assign(new Error('Invalid JSON.'),{statusCode:400});
-  }
-}
-
-async function sendDiscordInstallNotification() {
-  const webhookUrl=process.env.DISCORD_WEBHOOK_URL;
-  if(!webhookUrl) return;
-  const ids=await readInstallations();
-  try {
-    await fetch(webhookUrl,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        content:'Nedladdning nr **'+ids.length+'**: en ny person har installerat Sounders-appen.',
-        allowed_mentions:{parse:[]},
-      }),
-    });
-  } catch(err) {
-    console.error('Could not send Discord installation notification:',err);
   }
 }
 
@@ -150,70 +135,33 @@ async function handleHistoryApi(res) {
   }
 }
 
-async function handlePushApi(req,res){
+async function handleMessageApi(req,res){
   try{
-    const publicKey=process.env.VAPID_PUBLIC_KEY;
-    const privateKey=process.env.VAPID_PRIVATE_KEY;
-    if(req.method==='POST'&&(!publicKey||!privateKey))return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
-    if(req.method==='GET')return sendJson(res,200,{publicKey});
-    if(req.method==='POST'){
-      const body=await readJsonBody(req);
-      if(body?.action==='notify'){
-        const secret=process.env.NOTIFY_API_SECRET;
-        if(!secret)return sendJson(res,503,{error:'NOTIFY_API_SECRET saknas i serverns miljövariabler.'});
-        if(!hasValidNotifySecret(req,secret))return sendJson(res,401,{error:'Otillåten notifieringsbegäran.'});
-      }
-      let webPush;
-      if(body?.action==='notify'||body?.action==='subscribe'){
-        const module=await import('web-push');
-        webPush=module.default||module;
-      }
-      if(body?.action==='notify'||body?.action==='subscribe'){
-        if(!publicKey||!privateKey)return sendJson(res,503,{error:'VAPID_PUBLIC_KEY och VAPID_PRIVATE_KEY saknas.'});
-        webPush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:info@sounders.se',publicKey,privateKey);
-      }
-    if(body?.action==='subscribe'){
-      if(!body.subscription?.endpoint||!body.subscription?.keys)return sendJson(res,400,{error:'Ogiltig push-prenumeration.'});
-      const subscriptions=await readPushSubscriptions();
-      const endpoint=body.subscription.endpoint;
-      const updated=subscriptions.filter(item=>item.endpoint!==endpoint);
-      updated.push(body.subscription);
-      await writePushSubscriptions(updated);
-      return sendJson(res,204);
+    if(req.method==='GET')return sendJson(res,200,{announcement:await readAnnouncement()});
+    if(req.method!=='POST'){
+      res.setHeader('Allow','GET, POST');
+      return sendJson(res,405,{error:'Metoden stöds inte.'});
     }
-    if(body?.action==='notify'){
-      const title=typeof body.title==='string'?body.title.trim():'';
-      const text=typeof body.body==='string'?body.body.trim():'';
-      if(!title||!text)return sendJson(res,400,{error:'Titel och meddelande krävs.'});
-      const subscriptions=await readPushSubscriptions();
-      const payload=JSON.stringify({title,body:text,url:body.url||'https://www.soundersapp.se/'});
-      let sent=0;
-      let removed=0;
-      let failed=0;
-      const active=[];
-      for(const subscription of subscriptions){
-        try{
-          await webPush.sendNotification(subscription,payload);
-          sent++;
-          active.push(subscription);
-        }catch(error){
-          if(error.statusCode===410||error.statusCode===404)removed++;
-          else{
-            failed++;
-            active.push(subscription);
-            console.error('Could not send push notification:',error);
-          }
-        }
-      }
-      await writePushSubscriptions(active);
-      return sendJson(res,200,{sent,total:subscriptions.length,failed,removed});
-    }
-    }
-    res.setHeader('Allow','GET, POST');
-    return sendJson(res,405,{error:'Metoden stöds inte.'});
+    const secret=process.env.NOTIFY_API_SECRET;
+    if(!secret)return sendJson(res,503,{error:'NOTIFY_API_SECRET saknas i serverns miljövariabler.'});
+    if(!hasValidMessageSecret(req,secret))return sendJson(res,401,{error:'Otillåten begäran.'});
+    const body=await readJsonBody(req,4096);
+    const message=typeof body?.message==='string'?body.message.trim():'';
+    const title=typeof body?.title==='string'?body.title.trim():'';
+    if(!message||message.length>1500)return sendJson(res,400,{error:'Meddelandet måste innehålla 1–1500 tecken.'});
+    if(title.length>100)return sendJson(res,400,{error:'Rubriken får innehålla högst 100 tecken.'});
+    const announcement={
+      id:randomUUID(),
+      title:title||'Meddelande från Sounders',
+      message,
+      createdAt:new Date().toISOString(),
+    };
+    await writeAnnouncement(announcement);
+    return sendJson(res,200,{announcement});
   }catch(error){
-    console.error('Push API error:',error);
-    return sendJson(res,500,{error:error.message||'Pushnotiser kunde inte behandlas.'});
+    const status=error.statusCode||500;
+    if(status===500)console.error('App message API error:',error);
+    return sendJson(res,status,{error:status===500?'Appmeddelandet kunde inte behandlas.':error.message});
   }
 }
 
@@ -233,8 +181,7 @@ async function handleInstallApi(req,res) {
       if(!body||typeof body.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id)) {
         return sendJson(res,400,{error:'Ogiltigt installations-id.'});
       }
-      const isNew=await addInstallation(body.id.toLowerCase());
-      if(isNew) await sendDiscordInstallNotification(body.id.toLowerCase());
+      await addInstallation(body.id.toLowerCase());
       return sendJson(res,204);
     } catch(err) {
       const status=err.statusCode||500;
@@ -250,7 +197,7 @@ const server=http.createServer(async (req,res) => {
   try {
     const url = new URL(req.url,'http://localhost');
     if(url.pathname==='/api/installs') {await handleInstallApi(req,res);return;}
-    if(url.pathname==='/api/push') {await handlePushApi(req,res);return;}
+    if(url.pathname==='/api/message') {await handleMessageApi(req,res);return;}
     if(url.pathname==='/api/gallery') {if(req.method==='GET'){await handleGalleryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
     if(url.pathname==='/api/history') {if(req.method==='GET'){await handleHistoryApi(res)}else{res.setHeader('Allow','GET');sendJson(res,405,{error:'Metoden stöds inte.'})}return;}
     if (!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return;}

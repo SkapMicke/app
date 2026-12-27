@@ -81,15 +81,7 @@ module.exports=async function handler(req,res) {
       return respond(res,503,{error:'Sätt REDIS_URL eller både KV_REST_API_URL och KV_REST_API_TOKEN i projektets miljövariabler.'});
     }
     try {
-      const [added]=await runCommands([['SADD',KEY,id.toLowerCase()]]);
-      if(Number(added)>0&&process.env.DISCORD_WEBHOOK_URL) {
-        const [count]=await runCommands([['SCARD',KEY]]);
-        await fetch(process.env.DISCORD_WEBHOOK_URL,{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({content:'Nedladdning nr **'+count+'**: en ny person har installerat Sounders-appen.',allowed_mentions:{parse:[]}}),
-        });
-      }
+      await runCommands([['SADD',KEY,id.toLowerCase()]]);
       return respond(res,204);
     } catch(err) {
       console.error('Could not record app installation:',err);

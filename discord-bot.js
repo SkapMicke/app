@@ -3,7 +3,7 @@ require('dotenv').config();
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const os=require('node:os');
-const {Client,GatewayIntentBits,REST,Routes,SlashCommandBuilder}=require('discord.js');
+const {Client,GatewayIntentBits,PermissionFlagsBits,REST,Routes,SlashCommandBuilder}=require('discord.js');
 
 const token=process.env.DISCORD_BOT_TOKEN;
 const clientId=process.env.DISCORD_CLIENT_ID;
@@ -39,24 +39,28 @@ async function readInstallCount() {
 const command=new SlashCommandBuilder()
   .setName('nedladdningar')
   .setDescription('Visar hur många gånger Sounders-appen har installerats');
-const notifyCommand=new SlashCommandBuilder()
-  .setName('appnotis')
-  .setDescription('Skicka en appnotis till alla användare som aktiverat notiser')
+const messageCommand=new SlashCommandBuilder()
+  .setName('meddelande')
+  .setDescription('Visa ett meddelande i appen nästa gång användarna öppnar den')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .addStringOption(option=>option
-    .setName('meddelande')
-    .setDescription('Texten som ska visas i appnotisen')
+    .setName('text')
+    .setDescription('Texten som visas i appen')
+    .setMaxLength(1500)
     .setRequired(true))
   .addStringOption(option=>option
-    .setName('titel')
-    .setDescription('Rubriken i appnotisen')
-    .setRequired(false));
+    .setName('rubrik')
+    .setDescription('Valfri rubrik till rutan')
+    .setMaxLength(100)
+    .setRequired(false))
+  .toJSON();
 
 async function registerCommands() {
   const rest=new REST({version:'10'}).setToken(token);
   if(guildId) {
-    await rest.put(Routes.applicationGuildCommands(clientId,guildId),{body:[command.toJSON(),notifyCommand.toJSON()]});
+    await rest.put(Routes.applicationGuildCommands(clientId,guildId),{body:[command.toJSON(),messageCommand]});
   } else {
-    await rest.put(Routes.applicationCommands(clientId),{body:[command.toJSON(),notifyCommand.toJSON()]});
+    await rest.put(Routes.applicationCommands(clientId),{body:[command.toJSON(),messageCommand]});
   }
 }
 
@@ -81,48 +85,40 @@ client.on('interactionCreate',async interaction=>{
       if(interaction.deferred) await interaction.editReply('Kunde inte läsa installationsräknaren just nu.');
     }
   }
-  if(interaction.commandName==='appnotis'){
+  if(interaction.commandName==='meddelande'){
     try{
       await interaction.deferReply();
     }catch(error){
-      console.error('Could not acknowledge app notification command:',error);
+      console.error('Could not acknowledge app message command:',error);
       return;
     }
-    const title=interaction.options.getString('titel')||'Sounders';
-    const notificationText=interaction.options.getString('meddelande');
-    const notifyUrl=(process.env.NOTIFY_API_URL||'https://www.soundersapp.se/api/push');
+    const title=interaction.options.getString('rubrik')||'Meddelande från Sounders';
+    const message=interaction.options.getString('text');
+    const messageUrl=process.env.MESSAGE_API_URL||'https://www.soundersapp.se/api/message';
     const secret=process.env.NOTIFY_API_SECRET;
     if(!secret){
-      await interaction.editReply('Meddelandet kunde inte skickas: `NOTIFY_API_SECRET` saknas i botens miljö.');
+      await interaction.editReply('Meddelandet kunde inte publiceras: `NOTIFY_API_SECRET` saknas i botens miljö.');
       return;
     }
     try{
-      const response=await fetch(notifyUrl,{
+      const response=await fetch(messageUrl,{
         method:'POST',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},
-        body:JSON.stringify({action:'notify',title,body:notificationText,url:'https://www.soundersapp.se/'}),
+        body:JSON.stringify({title,message}),
       });
       const result=await response.json().catch(()=>({}));
       if(response.status===401){
-        throw new Error('NOTIFY_API_SECRET i botens .env matchar inte värdet i Vercel-projektet som publicerar www.soundersapp.se. Synka värdena och starta om boten.');
+        throw new Error('Botens `NOTIFY_API_SECRET` godkändes inte av appens server. Kontrollera att samma värde används i botens `.env` och Vercels Production-miljö.');
       }
       if(response.status===503&&result.error?.includes('NOTIFY_API_SECRET')){
-        throw new Error('NOTIFY_API_SECRET saknas i Vercel-projektet som publicerar www.soundersapp.se.');
+        throw new Error('`NOTIFY_API_SECRET` saknas i appens servermiljö.');
       }
-      if(!response.ok)throw new Error(result.error||'Notifieringstjänsten svarade med '+response.status+'.');
-      if(!Number.isSafeInteger(result.sent)||!Number.isSafeInteger(result.total)||!Number.isSafeInteger(result.failed)){
-        throw new Error('Notifieringstjänsten returnerade inget giltigt prenumerationsresultat. Kontrollera att appen är uppdaterad.');
-      }
-      if(result.total===0){
-        await interaction.editReply('Ingen enhet är registrerad för appnotiser ännu (**0 prenumeranter**). Öppna appen på mobilen → Mer → Appnotiser → Aktivera appnotiser. Om aviseringar är blockerade behöver du först tillåta dem i telefonens inställningar.');
-      }else if(result.sent===0){
-        await interaction.editReply('Hittade **'+result.total+'** prenumerationer, men ingen notis kunde levereras ('+result.failed+' misslyckade). Kontrollera att VAPID-nycklarna i driftsmiljön är samma som när enheten prenumererade.'+(result.removed?' '+result.removed+' utgångna prenumerationer togs bort.':''));
-      }else{
-        await interaction.editReply('Appnotisen levererades till **'+result.sent+' av '+result.total+'** prenumeranter.'+(result.failed?' '+result.failed+' leveranser misslyckades.':'')+(result.removed?' '+result.removed+' utgångna prenumerationer togs bort.':''));
-      }
+      if(!response.ok)throw new Error(result.error||'Appens server svarade med '+response.status+'.');
+      if(typeof result.announcement?.id!=='string')throw new Error('Appens server returnerade inget bekräftat meddelande.');
+      await interaction.editReply('Meddelandet är publicerat. Det visas en gång per enhet nästa gång appen öppnas.');
     }catch(error){
-      console.error('Could not send app notification:',error);
-      await interaction.editReply('Kunde inte skicka appnotisen: '+error.message);
+      console.error('Could not publish app message:',error);
+      await interaction.editReply('Kunde inte publicera appmeddelandet: '+error.message);
     }
   }
   }catch(error){
